@@ -251,13 +251,11 @@ abstract class Unit implements Stringable
     public function format(bool $symbol = true, ?int $precision = null, ?string $locale = null): string
     {
         $precision ??= $this->precision;
-        $number = Number::format($this->value, $precision, locale: $locale);
 
-        // Number::format() only fails on an unusable locale; a plain representation is
-        // a better answer than handing false back to the caller.
-        if ($number === false) {
-            $number = number_format($this->value, $precision);
-        }
+        // Number::format() is typed string|false, but the only failure is an unusable
+        // locale, which throws from the NumberFormatter constructor instead. The cast
+        // is there to satisfy the signature, not to paper over a reachable false.
+        $number = (string) Number::format($this->value, $precision, locale: $locale);
 
         return $symbol ? Str::squish($number.' '.$this->symbol) : $number;
     }

@@ -159,7 +159,14 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 
 ```bash
 composer install
-composer check     # parallel-lint, pint --test, phpstan (level 7), phpunit
-composer test      # phpunit only
+composer check     # parallel-lint, pint --test, phpstan (level 8), pest
+composer test      # pest only
+composer coverage  # pest --coverage --min=100, needs a coverage driver
 composer pint      # apply formatting
 ```
+
+Tests run on [Pest](https://pestphp.com), but they are ordinary PHPUnit test classes rather than
+Pest's `it()` closures — Pest is there for its runner and its `--min` coverage gate.
+
+CI runs the same steps and fails when line coverage of `src/` drops below 100%, so a new unit or code
+path needs a test alongside it.

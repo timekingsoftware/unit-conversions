@@ -9,12 +9,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 composer install
 composer check     # lint + pint + stan + test
-composer test      # phpunit only
-composer stan      # phpstan, level 7, over src/ and tests/
+composer test      # pest
+composer coverage  # pest --coverage --min=100, needs a coverage driver
+composer stan      # phpstan, level 8, over src/ and tests/
 composer pint      # applies formatting (CI runs pint --test, so run this before pushing)
 
-vendor/bin/phpunit tests/LengthTest.php
-vendor/bin/phpunit --filter it_converts_a_unit_to_the_base_unit
+vendor/bin/pest tests/LengthTest.php
+vendor/bin/pest --filter=it_converts_a_unit_to_the_base_unit
 ```
 
 PHP 8.5 with `intl` and `mbstring`. Only runtime dependency is `illuminate/support` (used for `Number`/`Str`).
@@ -63,6 +64,13 @@ temperature *difference* rather than an absolute reading.
 Every family has one test extending `tests/ConversionTestCase.php`, which supplies the shared
 contract (identifier resolution, and a round trip through the base unit in both directions) from two
 data providers, `identifiers()` and `conversions()`.
+
+Pest is the runner, but the tests are plain PHPUnit classes (`extends TestCase`, `#[Test]`,
+`#[DataProvider]`) — do not convert them to Pest's `it()` closures. Pest is here for `--min=100`,
+which is why CI enforces **100% line coverage** of `src/`: every new code path needs a test, and
+unreachable defensive branches are not acceptable — delete them instead.
+`tests/AreaTest.php` is where the shared `Unit` behaviour lives (magic methods, `add`/`subtract`,
+`round`, `format`, the exception paths); family tests only add what is specific to them.
 
 Expected values in `conversions()` must be the real-world constants, not the factor the unit was
 implemented with — that is what makes the suite pin physical correctness instead of the code.

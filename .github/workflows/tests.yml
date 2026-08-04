@@ -1,6 +1,6 @@
 name: Validation and testing
 
-# Unlike the platform repository this also runs on push, so a commit landing
+# Unlike the platform repository, this also runs on push, so a commit landing
 # directly on main is still validated.
 on: [push, pull_request]
 
@@ -16,7 +16,7 @@ jobs:
                 with:
                     php-version: '8.5'
                     extensions: intl, mbstring
-                    coverage: none
+                    coverage: pcov
 
             -   name: Cache Composer dependencies
                 uses: actions/cache@v4
@@ -38,4 +38,4 @@ jobs:
                 run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=github
 
             -   name: Run tests
-                run: ./vendor/bin/phpunit
+                run: ./vendor/bin/pest --coverage --min=100
