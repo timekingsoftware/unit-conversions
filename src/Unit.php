@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Stringable;
 use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
 use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
+use TypeError;
 
 abstract class Unit implements Stringable
 {
@@ -35,6 +36,7 @@ abstract class Unit implements Stringable
      * @param  array<int, mixed>  $parameters
      *
      * @throws InvalidUnitException|IncompatibleUnitException
+     * @throws TypeError If the value passed to a magic from method is not a number.
      */
     public static function __callStatic(string $name, array $parameters = []): Unit
     {
@@ -42,7 +44,13 @@ abstract class Unit implements Stringable
             $identifier = Str::of($name)->after('from')->snake()->toString();
 
             if (static::classFromIdentifier($identifier) !== null) {
-                return static::from($parameters[0], $identifier);
+                $value = $parameters[0] ?? null;
+
+                if (is_float($value) === false && is_int($value) === false) {
+                    throw new TypeError(sprintf('Argument #1 ($value) passed to %s::%s() must be of type float|int, %s given.', static::class, $name, get_debug_type($value)));
+                }
+
+                return static::from($value, $identifier);
             }
         }
 

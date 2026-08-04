@@ -11,7 +11,7 @@ composer install
 composer check     # lint + pint + stan + test
 composer test      # pest
 composer coverage  # pest --coverage --min=100, needs a coverage driver
-composer stan      # phpstan, level 8, over src/ and tests/
+composer stan      # phpstan, level 10, over src/ and tests/
 composer pint      # applies formatting (CI runs pint --test, so run this before pushing)
 
 vendor/bin/pest tests/LengthTest.php

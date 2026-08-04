@@ -23,6 +23,7 @@ use TimeKing\UnitConversions\Area\SquareYard;
 use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
 use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
 use TimeKing\UnitConversions\Length\Meter;
+use TypeError;
 
 class AreaTest extends TestCase
 {
@@ -237,6 +238,36 @@ class AreaTest extends TestCase
         $this->expectException(BadMethodCallException::class);
 
         Area::{$method}(1);
+    }
+
+    /**
+     * The magic from methods take their value straight from `__callStatic`'s untyped
+     * parameter list, so the number check the signature would normally do is done by hand.
+     * `__callStatic` is called directly here because the `@method` docblocks are typed,
+     * so a non-numeric call through `Area::fromHectares()` would not get past PHPStan.
+     *
+     * @param  array<int, mixed>  $parameters
+     */
+    #[Test]
+    #[DataProvider('nonNumericValues')]
+    public function it_throws_on_a_magic_from_method_without_a_numeric_value(array $parameters): void
+    {
+        $this->expectException(TypeError::class);
+
+        Area::__callStatic('fromHectares', $parameters);
+    }
+
+    /**
+     * @return array<string, array{array<int, mixed>}>
+     */
+    public static function nonNumericValues(): array
+    {
+        return [
+            'no value' => [[]],
+            'numeric string' => [['5']],
+            'null' => [[null]],
+            'unit object' => [[Area::fromHectares(1)]],
+        ];
     }
 
     /**

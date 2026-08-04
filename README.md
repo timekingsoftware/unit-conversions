@@ -159,7 +159,7 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 
 ```bash
 composer install
-composer check     # parallel-lint, pint --test, phpstan (level 8), pest
+composer check     # parallel-lint, pint --test, phpstan (level 10), pest
 composer test      # pest only
 composer coverage  # pest --coverage --min=100, needs a coverage driver
 composer pint      # apply formatting
