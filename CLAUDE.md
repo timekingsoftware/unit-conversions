@@ -1,0 +1,76 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+`README.md` is the API documentation — read it for usage, and keep it in sync when behavior changes.
+
+## Commands
+
+```bash
+composer install
+composer check     # lint + pint + stan + test
+composer test      # phpunit only
+composer stan      # phpstan, level 7, over src/ and tests/
+composer pint      # applies formatting (CI runs pint --test, so run this before pushing)
+
+vendor/bin/phpunit tests/LengthTest.php
+vendor/bin/phpunit --filter it_converts_a_unit_to_the_base_unit
+```
+
+PHP 8.5 with `intl` and `mbstring`. Only runtime dependency is `illuminate/support` (used for `Number`/`Str`).
+
+## Architecture
+
+Three-level hierarchy, and the depth is load-bearing:
+
+```
+Unit (abstract)  →  Length (abstract family)  →  Meter (final unit)
+```
+
+`Unit::familyOf()` resolves a family by walking `get_parent_class()` up to the direct child of `Unit`.
+Inserting an intermediate abstract class between a family and its units breaks family resolution — and
+with it compatibility checks and `to()`. Unit classes are `final` and hold no state beyond the
+inherited `readonly float $value`; their behaviour is entirely protected property defaults (`$factor`,
+`$symbol`, `$precision`) plus a conversion trait.
+
+Conversion always routes through the family's base unit: `to()` calls `toBaseUnit()` (instance
+`toBaseValue()`) then `$target::fromBase()` (instance `fromBaseValue()` via a throwaway `new static(0)`,
+since `__construct` is `final` and those methods are non-static).
+
+Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base unit itself) and
+`SymmetricalUnit` (single `$factor` = base units per one of this unit). Anything non-linear —
+`Temperature` offsets, `FuelEconomy` reciprocals — implements `toBaseValue()`/`fromBaseValue()` by hand.
+
+A family carries three things that must stay consistent with each other:
+
+1. `protected string $baseUnit`
+2. `classFromIdentifier()` — the single identifier registry, matched case-insensitively on a trimmed,
+   lowercased string
+3. the `@method` docblock — the only thing making `fromX()`/`toX()` visible to the IDE and PHPStan
+
+`__call`/`__callStatic` snake-case everything after `to`/`from` and look it up as an identifier, so a
+magic method only works if the long identifier is exactly that snake form (`toNauticalMiles()` →
+`nautical_miles`). Non-ASCII shorthands (`µm`) are reachable only through `from()`/`to()`.
+
+`from()` means different things depending on the receiver: on a family it returns the named unit
+as-is; on a concrete unit it converts into that class. See `Unit::from()`.
+
+`Temperature` overrides `amountInThisUnit()` so `add()`/`subtract()` treat a `Unit` operand as a
+temperature *difference* rather than an absolute reading.
+
+## Tests
+
+Every family has one test extending `tests/ConversionTestCase.php`, which supplies the shared
+contract (identifier resolution, and a round trip through the base unit in both directions) from two
+data providers, `identifiers()` and `conversions()`.
+
+Expected values in `conversions()` must be the real-world constants, not the factor the unit was
+implemented with — that is what makes the suite pin physical correctness instead of the code.
+`assertUnitValue()` allows a 1e-5 relative tolerance because factors are stored to six significant
+digits.
+
+## Adding a unit
+
+Follow the checklist in README.md's "Adding a unit" — new class, trait + `$factor` + `$symbol`,
+register in `classFromIdentifier()`, add the `@method` entries, extend the family's `identifiers()`
+and `conversions()` providers.
