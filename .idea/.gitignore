@@ -9,3 +9,13 @@
 
 *.log
 .DS_Store
+
+/laravel-idea.xml
+/laravel-idea-personal.xml
+/modules.xml
+/php.xml
+/phpunit.xml
+/inspectionProfiles/Project_Default.xml
+/unit-conversions.iml
+/vcs.xml
+/workspace.xml
