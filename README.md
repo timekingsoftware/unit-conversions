@@ -1,0 +1,165 @@
+# Unit conversions
+
+Small, immutable value objects for physical quantities: create one from a value plus a unit, convert
+it to any other unit in the same family, do simple arithmetic with it, and format it for display.
+
+```php
+use TimeKing\UnitConversions\Length;
+
+Length::fromMeters(1500)->toKilometers()->value;   // 1.5
+Length::from(1500, 'm')->to('km')->format();       // "1.50 km"
+```
+
+Nine families ship with the package: `Area`, `FuelEconomy`, `Length`, `Mass`, `Pressure`, `Speed`,
+`Temperature`, `Time` and `Volume`.
+
+## Installation
+
+The package is private, so add the repository alongside the requirement:
+
+```bash
+composer config repositories.unit-conversions vcs git@github.com:timekingsoftware/unit-conversions.git
+composer require timeking/unit-conversions
+```
+
+Requires PHP 8.5 with the `intl` and `mbstring` extensions. The only runtime dependency is
+`illuminate/support`, used for locale-aware number formatting — there is no Laravel application
+required, and nothing to register.
+
+## Concepts
+
+- A **family** is an abstract class such as `Length`, `Mass` or `Time`. It knows which units belong to
+  it and which of them is the **base unit** (`Meter` for `Length`, `Second` for `Time`, …).
+- A **unit** is a final class inside the family's namespace, e.g.
+  `TimeKing\UnitConversions\Length\Kilometer`. An instance holds a single `float` in `$value`,
+  expressed in that unit.
+- Instances are **immutable**. Every conversion and modifier call returns a new instance; nothing is
+  mutated.
+- Conversions always go through the family's base unit, so any unit can convert to any other unit of
+  the same family. Mixing families throws an exception.
+
+## Creating a unit
+
+Three equivalent styles, pick whatever reads best at the call site:
+
+```php
+use TimeKing\UnitConversions\Length;
+use TimeKing\UnitConversions\Length\Kilometer;
+
+Length::from(1500, 'm');        // Meter(1500)   — identifier, useful for user input
+Length::fromMeters(1500);       // Meter(1500)   — magic method, IDE-completed
+
+new Kilometer(1.5);             // Kilometer(1.5) — the value is already in that unit
+```
+
+Note the difference between calling `from()` on a family and on a concrete unit. On a family the unit
+you name is what you get; on a concrete unit the value is converted into that class:
+
+```php
+Length::from(1500, 'm')->value;      // 1500.0 — a Meter
+
+Kilometer::from(1500, 'm')->value;   // 1.5    — converted into Kilometer
+Kilometer::fromMeters(1500)->value;  // 1.5    — same thing
+```
+
+## Converting
+
+```php
+use TimeKing\UnitConversions\Length;
+use TimeKing\UnitConversions\Mass;
+use TimeKing\UnitConversions\Temperature;
+
+Mass::fromPounds(10)->toKilograms()->value;          // 4.5359237
+Mass::fromPounds(10)->to('kg')->value;               // 4.5359237
+Temperature::fromCelsius(20)->toFahrenheit()->value; // 68.0
+
+Length::fromKilometers(3)->toBaseUnit();             // Meter(3000.0)
+```
+
+`to()` accepts a shorthand identifier (`'kg'`), a long identifier (`'kilograms'`) or a fully qualified
+class name (`Kilogram::class`). Identifiers are trimmed and case-insensitive, so `'KM'` and `' km '`
+both resolve to `Kilometer`.
+
+The `toX()` / `fromX()` magic methods are the same thing with a nicer name: everything after `to`/`from`
+is snake-cased and looked up as a long identifier (`toNauticalMiles()` → `nautical_miles`). Each family
+declares all of them in its `@method` docblock, which is what your IDE and PHPStan read.
+
+## Arithmetic
+
+`add()` and `subtract()` always return a result in the unit you called them on. A `Unit` argument is
+converted first; a plain number is taken to already be in that unit.
+
+```php
+use TimeKing\UnitConversions\Length;
+use TimeKing\UnitConversions\Time;
+
+Time::fromMinutes(90)->add(Time::fromHours(1))->value;    // 150.0 (minutes)
+Time::fromMinutes(90)->subtract(30)->value;               // 60.0  (minutes)
+
+Length::fromKilometers(2)->add(Length::fromMeters(500))->value; // 2.5 (km)
+Length::fromKilometers(2)->add(500)->value;                     // 502.0 (km)
+```
+
+For `Temperature` the operand is a **difference**, not a reading, because the scales have an offset:
+
+```php
+Temperature::fromCelsius(20)->add(new Fahrenheit(9))->value; // 25.0 (°C) — a 9 °F rise is 5 °C
+```
+
+`round()` uses the unit's own precision unless you pass one:
+
+```php
+Mass::fromPounds(10)->toKilograms()->round()->value;   // 4.54
+Mass::fromPounds(10)->toKilograms()->round(4)->value;  // 4.5359
+```
+
+## Formatting
+
+`format()` runs the value through `Illuminate\Support\Number` (so it is locale-aware) and appends the
+unit symbol by default. Without arguments it uses the unit's precision and whatever locale `Number` is
+currently set to via `Number::useLocale()`. Pass `locale:` explicitly when the output must not depend
+on ambient state, such as in tests.
+
+```php
+Length::fromMeters(1234.5)->format(locale: 'nl');                       // "1.234,50 m"
+Length::fromMeters(1234.5)->format(locale: 'en');                       // "1,234.50 m"
+Length::fromKilometers(1234.5)->format(symbol: false, precision: 0, locale: 'en'); // "1,234"
+Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5 °C"
+
+(string) Length::fromKilometers(7.25);   // "7.25" — raw value, no formatting, no symbol
+```
+
+## Exceptions
+
+| Situation | Exception |
+| --- | --- |
+| Unknown identifier, e.g. `Length::from(1, 'parsec')` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
+| Unit from another family, e.g. `Area::fromSquareMeters(1)->to(Meter::class)` | `TimeKing\UnitConversions\Exceptions\IncompatibleUnitException` |
+| Unsupported magic method, e.g. `Length::fromMeters(1)->toParsecs()` | `BadMethodCallException` |
+
+## Notes
+
+- Identifiers are resolved **per family**, so the same shorthand can mean different things: `'m'` is a
+  meter in `Length` but a minute in `Time`. Micro units accept both `µ` (micro sign) and `μ` (Greek mu).
+- Values are plain floats, so ordinary floating-point rounding applies. Round or format at the point of
+  display, not in intermediate steps.
+
+## Adding a unit
+
+1. Create a final class in the family's namespace.
+2. Use `Concerns\SymmetricalUnit` and declare `protected float|int $factor` — the number of base units
+   in one of this unit. For a scale with an offset (like `Temperature`), implement `toBaseValue()` and
+   `fromBaseValue()` by hand instead.
+3. Declare `protected string $symbol`.
+4. Register its identifiers in the family's `classFromIdentifier()` and add the `@method` entries.
+5. Add the unit to the family's test — `identifiers()` and `conversions()`, using the real-world
+   constant rather than the factor you implemented, so the test pins physical correctness.
+
+## Development
+
+```bash
+composer install
+composer check     # parallel-lint, pint --test, phpstan (level 7), phpunit
+composer test      # phpunit only
+composer pint      # apply formatting
+```

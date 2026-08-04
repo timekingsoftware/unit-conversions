@@ -1,0 +1,10 @@
+{
+	"preset": "laravel",
+	"rules": {
+		"indentation_type": true,
+		"declare_strict_types": true
+	},
+	"exclude": [
+		"vendor"
+	]
+}

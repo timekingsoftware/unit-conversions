@@ -1,0 +1,287 @@
+<?php
+
+declare(strict_types=1);
+
+namespace TimeKing\UnitConversions;
+
+use BadMethodCallException;
+use Illuminate\Support\Number;
+use Illuminate\Support\Str;
+use Stringable;
+use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
+use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
+
+abstract class Unit implements Stringable
+{
+    public readonly float $value;
+
+    /**
+     * @var class-string<Unit>
+     */
+    protected string $baseUnit;
+
+    protected string $symbol = '';
+
+    protected int $precision = 2;
+
+    // -----------------
+
+    final public function __construct(float|int $value)
+    {
+        $this->value = (float) $value;
+    }
+
+    /**
+     * @param  array<int, mixed>  $parameters
+     *
+     * @throws InvalidUnitException|IncompatibleUnitException
+     */
+    public static function __callStatic(string $name, array $parameters = []): Unit
+    {
+        if (str_starts_with($name, 'from')) {
+            $identifier = Str::of($name)->after('from')->snake()->toString();
+
+            if (static::classFromIdentifier($identifier) !== null) {
+                return static::from($parameters[0], $identifier);
+            }
+        }
+
+        throw new BadMethodCallException(sprintf('Method %s::%s does not exist.', static::class, $name));
+    }
+
+    /**
+     * @param  array<int, mixed>  $parameters
+     *
+     * @throws InvalidUnitException|IncompatibleUnitException
+     */
+    public function __call(string $name, array $parameters = []): Unit
+    {
+        if (str_starts_with($name, 'to')) {
+            $identifier = Str::of($name)->after('to')->snake()->toString();
+
+            if (static::classFromIdentifier($identifier) !== null) {
+                return $this->to($identifier);
+            }
+        }
+
+        throw new BadMethodCallException(sprintf('Method %s::%s does not exist.', static::class, $name));
+    }
+
+    public function __toString(): string
+    {
+        return (string) $this->value;
+    }
+
+    // -----------------
+
+    /**
+     * Creates a unit instance from a given value and unit identifier.
+     *
+     * Called on a family, the given unit is returned as-is: Length::from(1000, 'm') is 1000 meters.
+     * Called on a concrete unit, the value is converted into it: Kilometer::from(1000, 'm') is 1 kilometer.
+     *
+     * @param  float|int  $value  The value associated with the unit.
+     * @param  string  $unit  The identifier of the unit, which can be a shorthand or fully qualified name.
+     * @return Unit The created unit instance.
+     *
+     * @throws IncompatibleUnitException If the target unit is incompatible for conversion.
+     * @throws InvalidUnitException If the specified unit does not exist.
+     */
+    public static function from(float|int $value, string $unit): Unit
+    {
+        $unit = static::resolveUnitClass($unit);
+        $family = static::familyOf(static::class);
+
+        if (static::familyOf($unit) !== $family) {
+            throw new IncompatibleUnitException('Cannot instantiate '.$unit.' as a unit object because it does not belong to '.$family.'.');
+        }
+
+        $instance = new $unit($value);
+
+        if (static::class === $family || static::class === $unit) {
+            return $instance;
+        }
+
+        return $instance->to(static::class);
+    }
+
+    /**
+     * Converts the current unit to the specified unit.
+     *
+     * @param  string  $unit  The target unit to convert to.
+     * @return self A new instance of the target unit with the converted value.
+     *
+     * @throws IncompatibleUnitException If the source and target units are incompatible for conversion.
+     * @throws InvalidUnitException If the specified unit does not exist.
+     */
+    public function to(string $unit): self
+    {
+        $unit = static::resolveUnitClass($unit);
+
+        if (static::familyOf($unit) !== static::familyOf($this::class)) {
+            throw new IncompatibleUnitException('Cannot convert from '.$this::class.' to '.$unit.'.');
+        }
+
+        return $unit::fromBase($this->toBaseUnit()->value);
+    }
+
+    /**
+     * Creates an instance from a value expressed in the family's base unit.
+     *
+     * @param  float|int  $value  The value in the family's base unit.
+     * @return static The created unit instance.
+     */
+    public static function fromBase(float|int $value): static
+    {
+        return new static((new static(0))->fromBaseValue($value));
+    }
+
+    /**
+     * Resolves the family a unit belongs to, such as Length for Kilometer.
+     *
+     * @param  class-string<Unit>  $unit  The unit to resolve the family of.
+     * @return class-string<Unit> The family the unit belongs to.
+     */
+    protected static function familyOf(string $unit): string
+    {
+        $parent = get_parent_class($unit);
+
+        while ($parent !== false && $parent !== Unit::class && is_a($parent, Unit::class, true)) {
+            $unit = $parent;
+            $parent = get_parent_class($unit);
+        }
+
+        return $unit;
+    }
+
+    /**
+     * Resolves a shorthand identifier or fully qualified class name to a unit class.
+     *
+     * @param  string  $unit  The identifier of the unit, which can be a shorthand or fully qualified name.
+     * @return class-string<Unit> The resolved unit class.
+     *
+     * @throws InvalidUnitException If the specified unit does not exist.
+     */
+    protected static function resolveUnitClass(string $unit): string
+    {
+        $unit = trim($unit);
+
+        if (str_contains($unit, '\\')) {
+            if (is_a($unit, Unit::class, true) === false) {
+                throw new InvalidUnitException("Unit $unit does not exist.");
+            }
+
+            return $unit;
+        }
+
+        return static::classFromIdentifier(strtolower($unit)) ?? throw new InvalidUnitException("Unit $unit does not exist.");
+    }
+
+    // -----------------
+
+    /**
+     * Returns a new instance with the given amount added.
+     *
+     * A unit of the same family is converted to this unit first, so the result is
+     * always expressed in this unit. A bare number is taken to be in this unit.
+     *
+     * @param  Unit|float|int  $amount  The amount to add.
+     * @return static A new instance holding the sum.
+     *
+     * @throws IncompatibleUnitException If the given unit belongs to another family.
+     * @throws InvalidUnitException If the specified unit does not exist.
+     */
+    public function add(Unit|float|int $amount): static
+    {
+        return new static($this->value + $this->amountInThisUnit($amount));
+    }
+
+    /**
+     * Returns a new instance with the given amount subtracted.
+     *
+     * A unit of the same family is converted to this unit first, so the result is
+     * always expressed in this unit. A bare number is taken to be in this unit.
+     *
+     * @param  Unit|float|int  $amount  The amount to subtract.
+     * @return static A new instance holding the difference.
+     *
+     * @throws IncompatibleUnitException If the given unit belongs to another family.
+     * @throws InvalidUnitException If the specified unit does not exist.
+     */
+    public function subtract(Unit|float|int $amount): static
+    {
+        return new static($this->value - $this->amountInThisUnit($amount));
+    }
+
+    /**
+     * Returns a new instance with the value rounded.
+     *
+     * @param  int|null  $precision  The number of decimal places to round to, or null for the unit's own precision.
+     * @return static A new instance holding the rounded value.
+     */
+    public function round(?int $precision = null): static
+    {
+        return new static(round($this->value, $precision ?? $this->precision));
+    }
+
+    /**
+     * Expresses the given amount as a plain number in this unit.
+     *
+     * @param  Unit|float|int  $amount  The amount to express in this unit.
+     * @return float The amount in this unit.
+     *
+     * @throws IncompatibleUnitException If the given unit belongs to another family.
+     * @throws InvalidUnitException If the specified unit does not exist.
+     */
+    protected function amountInThisUnit(Unit|float|int $amount): float
+    {
+        return $amount instanceof Unit ? $amount->to(static::class)->value : (float) $amount;
+    }
+
+    // -----------------
+
+    /**
+     * Formats the value with the specified precision and optionally appends the unit symbol.
+     *
+     * @param  bool  $symbol  Whether to append the unit symbol to the formatted value.
+     * @param  int|null  $precision  The number of decimal places to format the value to.
+     * @param  string|null  $locale  The locale to use for number formatting, or null for the default locale.
+     * @return string The formatted value as a string.
+     */
+    public function format(bool $symbol = true, ?int $precision = null, ?string $locale = null): string
+    {
+        $precision ??= $this->precision;
+        $number = Number::format($this->value, $precision, locale: $locale);
+
+        // Number::format() only fails on an unusable locale; a plain representation is
+        // a better answer than handing false back to the caller.
+        if ($number === false) {
+            $number = number_format($this->value, $precision);
+        }
+
+        return $symbol ? Str::squish($number.' '.$this->symbol) : $number;
+    }
+
+    // -----------------
+
+    abstract protected function toBaseValue(float|int $value): float|int;
+
+    abstract protected function fromBaseValue(float|int $value): float|int;
+
+    /**
+     * @return class-string<Unit>|null
+     */
+    abstract public static function classFromIdentifier(string $identifier): ?string;
+
+    // -----------------
+
+    /**
+     * Converts the current value to its base unit representation.
+     *
+     * @return Unit The base unit of the current value.
+     */
+    public function toBaseUnit(): Unit
+    {
+        return new $this->baseUnit($this->toBaseValue($this->value));
+    }
+}

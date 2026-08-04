@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# Keep dist archives to just the library itself.
+/.github            export-ignore
+/tests              export-ignore
+/.gitattributes     export-ignore
+/.gitignore         export-ignore
+/phpstan.neon       export-ignore
+/phpunit.xml        export-ignore
+/pint.json          export-ignore

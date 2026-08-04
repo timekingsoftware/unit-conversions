@@ -1,0 +1,41 @@
+name: Validation and testing
+
+# Unlike the platform repository this also runs on push, so a commit landing
+# directly on main is still validated.
+on: [push, pull_request]
+
+jobs:
+    Validate:
+        runs-on: ubuntu-latest
+        steps:
+            -   name: Checkout code
+                uses: actions/checkout@v4
+
+            -   name: Install PHP
+                uses: shivammathur/setup-php@v2
+                with:
+                    php-version: '8.5'
+                    extensions: intl, mbstring
+                    coverage: none
+
+            -   name: Cache Composer dependencies
+                uses: actions/cache@v4
+                with:
+                    path: vendor
+                    key: ${{ runner.os }}-composer-${{ hashFiles('composer.json') }}
+                    restore-keys: ${{ runner.os }}-composer-
+
+            -   name: Install dependencies
+                run: composer install --no-ansi --no-interaction --no-progress --prefer-dist
+
+            -   name: Run linting
+                run: ./vendor/bin/parallel-lint src tests
+
+            -   name: Run Pint
+                run: ./vendor/bin/pint --test --parallel
+
+            -   name: Run PHPStan
+                run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=github
+
+            -   name: Run tests
+                run: ./vendor/bin/phpunit
