@@ -10,8 +10,8 @@ Length::fromMeters(1500)->toKilometers()->value;   // 1.5
 Length::from(1500, 'm')->to('km')->format();       // "1.50 km"
 ```
 
-Nine families ship with the package: `Area`, `FuelEconomy`, `Length`, `Mass`, `Pressure`, `Speed`,
-`Temperature`, `Time` and `Volume`.
+Ten families ship with the package: `Area`, `Frequency`, `FuelEconomy`, `Length`, `Mass`, `Pressure`,
+`Speed`, `Temperature`, `Time` and `Volume`.
 
 ## Installation
 
@@ -142,6 +142,8 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 
 - Identifiers are resolved **per family**, so the same shorthand can mean different things: `'m'` is a
   meter in `Length` but a minute in `Time`. Micro units accept both `µ` (micro sign) and `μ` (Greek mu).
+- Identifiers are matched lowercased, so a family cannot carry two units whose symbols differ only in
+  case. That is why `Frequency` has no millihertz: `mHz` would collide with `MHz`.
 - Values are plain floats, so ordinary floating-point rounding applies. Round or format at the point of
   display, not in intermediate steps.
 
