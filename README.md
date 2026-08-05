@@ -10,8 +10,8 @@ Length::fromMeters(1500)->toKilometers()->value;   // 1.5
 Length::from(1500, 'm')->to('km')->format();       // "1.50 km"
 ```
 
-Ten families ship with the package: `Area`, `Frequency`, `FuelEconomy`, `Length`, `Mass`, `Pressure`,
-`Speed`, `Temperature`, `Time` and `Volume`.
+Twelve families ship with the package: `Area`, `Energy`, `Frequency`, `FuelEconomy`, `Length`, `Mass`,
+`Power`, `Pressure`, `Speed`, `Temperature`, `Time` and `Volume`.
 
 ## Installation
 
@@ -143,7 +143,14 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 - Identifiers are resolved **per family**, so the same shorthand can mean different things: `'m'` is a
   meter in `Length` but a minute in `Time`. Micro units accept both `µ` (micro sign) and `μ` (Greek mu).
 - Identifiers are matched lowercased, so a family cannot carry two units whose symbols differ only in
-  case. That is why `Frequency` has no millihertz: `mHz` would collide with `MHz`.
+  case. That is why `Frequency` has no millihertz (`mHz` would collide with `MHz`), `Pressure` no
+  millipascal, `Energy` no millijoule, and `Power` no milliwatt.
+- Where a unit exists in both the imperial and the US customary system, the plain name is the
+  **imperial** one: `Gallon`, `Quart`, `Pint` and `FluidOunce` are imperial, `GallonUs`, `QuartUs`,
+  `PintUs` and `FluidOunceUs` their US liquid counterparts (`'us gal'`, `'us pt'`, …). `Cup`,
+  `Tablespoon` and `Teaspoon` have no imperial definition and are US customary, not the metric 250 /
+  15 / 5 ml measures. `FuelEconomy` is the exception and predates the rule: `MilesPerGallon` is per US
+  gallon, `MilesPerGallonImperial` per imperial gallon.
 - Values are plain floats, so ordinary floating-point rounding applies. Round or format at the point of
   display, not in intermediate steps.
 
