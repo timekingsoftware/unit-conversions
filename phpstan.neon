@@ -1,5 +1,9 @@
+includes:
+    - vendor/pestphp/pest-plugin-phpstan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+
 parameters:
     paths:
         - src/
         - tests/
-    level: 7
+    level: 10

@@ -18,9 +18,11 @@
 	},
 	"require-dev": {
 		"laravel/pint": "^1.29",
+		"pestphp/pest": "^5.0.3",
+		"pestphp/pest-plugin-agent": "^5.0",
+		"pestphp/pest-plugin-phpstan": "^5.0",
 		"php-parallel-lint/php-parallel-lint": "^1.4",
-		"phpstan/phpstan": "^2.1",
-		"phpunit/phpunit": "^13.0"
+		"phpstan/phpstan": "^2.1"
 	},
 	"autoload": {
 		"psr-4": {
@@ -36,7 +38,8 @@
 		"lint": "parallel-lint src tests",
 		"pint": "pint",
 		"stan": "phpstan analyse",
-		"test": "phpunit",
+		"test": "pest",
+		"coverage": "pest --coverage --min=100",
 		"check": [
 			"@lint",
 			"@pint",
@@ -47,7 +50,24 @@
 	"config": {
 		"optimize-autoloader": true,
 		"preferred-install": "dist",
-		"sort-packages": true
+		"sort-packages": true,
+		"allow-plugins": {
+			"pestphp/pest-plugin": true
+		},
+		"policy": {
+			"advisories": {
+				"block": true,
+				"audit": "report"
+			},
+			"abandoned": {
+				"block": true,
+				"audit": "report"
+			},
+			"malware": {
+				"block": true,
+				"audit": "report"
+			}
+		}
 	},
 	"minimum-stability": "stable",
 	"prefer-stable": true
