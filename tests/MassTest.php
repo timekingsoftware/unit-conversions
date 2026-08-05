@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace TimeKing\UnitConversions\Tests;
 
 use TimeKing\UnitConversions\Mass;
+use TimeKing\UnitConversions\Mass\Grain;
 use TimeKing\UnitConversions\Mass\Gram;
 use TimeKing\UnitConversions\Mass\Kilogram;
 use TimeKing\UnitConversions\Mass\Milligram;
 use TimeKing\UnitConversions\Mass\Ounce;
 use TimeKing\UnitConversions\Mass\Pound;
+use TimeKing\UnitConversions\Mass\Stone;
 use TimeKing\UnitConversions\Mass\Tonne;
 
 class MassTest extends ConversionTestCase
@@ -41,6 +43,10 @@ class MassTest extends ConversionTestCase
             'ounce plural' => ['ounces', Ounce::class],
             'pound symbol' => ['lb', Pound::class],
             'pound plural' => ['pounds', Pound::class],
+            'stone symbol' => ['st', Stone::class],
+            'stone plural' => ['stones', Stone::class],
+            'grain symbol' => ['gr', Grain::class],
+            'grain plural' => ['grains', Grain::class],
         ];
     }
 
@@ -53,6 +59,9 @@ class MassTest extends ConversionTestCase
             'milligram' => ['mg', Milligram::class, 1, 0.001],
             'ounce' => ['oz', Ounce::class, 1, 28.349523125],
             'pound' => ['lb', Pound::class, 1, 453.59237],
+            // A stone is 14 avoirdupois pounds; a grain is exactly 64.79891 mg.
+            'stone' => ['st', Stone::class, 1, 14 * 453.59237],
+            'grain' => ['gr', Grain::class, 1, 0.06479891],
         ];
     }
 }
