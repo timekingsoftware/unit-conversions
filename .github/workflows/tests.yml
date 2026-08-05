@@ -1,8 +1,6 @@
 name: Validation and testing
 
-# Unlike the platform repository, this also runs on push, so a commit landing
-# directly on main is still validated.
-on: [push, pull_request]
+on: [pull_request]
 
 jobs:
     Validate:

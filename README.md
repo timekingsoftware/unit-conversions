@@ -10,21 +10,22 @@ Length::fromMeters(1500)->toKilometers()->value;   // 1.5
 Length::from(1500, 'm')->to('km')->format();       // "1.50 km"
 ```
 
-Nine families ship with the package: `Area`, `FuelEconomy`, `Length`, `Mass`, `Pressure`, `Speed`,
-`Temperature`, `Time` and `Volume`.
+Twelve families ship with the package: `Area`, `Energy`, `Frequency`, `FuelEconomy`, `Length`, `Mass`,
+`Power`, `Pressure`, `Speed`, `Temperature`, `Time` and `Volume`.
 
 ## Installation
 
-The package is private, so add the repository alongside the requirement:
+The package is private and requires authentication. These credentials (along with instructions) can be obtained from your Repman account.
+
+After the credentials have been set up, the package can be installed using Composer:
 
 ```bash
-composer config repositories.unit-conversions vcs git@github.com:timekingsoftware/unit-conversions.git
 composer require timeking/unit-conversions
 ```
 
 Requires PHP 8.5 with the `intl` and `mbstring` extensions. The only runtime dependency is
 `illuminate/support`, used for locale-aware number formatting — there is no Laravel application
-required, and nothing to register.
+ required and nothing to register.
 
 ## Concepts
 
@@ -46,8 +47,8 @@ Three equivalent styles, pick whatever reads best at the call site:
 use TimeKing\UnitConversions\Length;
 use TimeKing\UnitConversions\Length\Kilometer;
 
-Length::from(1500, 'm');        // Meter(1500)   — identifier, useful for user input
-Length::fromMeters(1500);       // Meter(1500)   — magic method, IDE-completed
+Length::from(1500, 'm');        // Meter(1500) — identifier, useful for user input
+Length::fromMeters(1500);       // Meter(1500) — magic method, IDE-completed
 
 new Kilometer(1.5);             // Kilometer(1.5) — the value is already in that unit
 ```
@@ -116,9 +117,9 @@ Mass::fromPounds(10)->toKilograms()->round(4)->value;  // 4.5359
 ## Formatting
 
 `format()` runs the value through `Illuminate\Support\Number` (so it is locale-aware) and appends the
-unit symbol by default. Without arguments it uses the unit's precision and whatever locale `Number` is
+unit symbol by default. Without arguments, it uses the unit's precision and whatever locale `Number` is
 currently set to via `Number::useLocale()`. Pass `locale:` explicitly when the output must not depend
-on ambient state, such as in tests.
+on an ambient state, such as in tests.
 
 ```php
 Length::fromMeters(1234.5)->format(locale: 'nl');                       // "1.234,50 m"
@@ -141,19 +142,27 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 
 - Identifiers are resolved **per family**, so the same shorthand can mean different things: `'m'` is a
   meter in `Length` but a minute in `Time`. Micro units accept both `µ` (micro sign) and `μ` (Greek mu).
+- Identifiers are matched lowercased, so a family cannot carry two units whose symbols differ only in
+  case. That is why `Frequency` has no millihertz (`mHz` would collide with `MHz`), `Pressure` no
+  millipascal, `Energy` no millijoule, and `Power` no milliwatt.
+- Where a unit exists in both the imperial and the US customary system, the plain name is the
+  **imperial** one: `Gallon`, `Quart`, `Pint` and `FluidOunce` are imperial, `GallonUs`, `QuartUs`,
+  `PintUs` and `FluidOunceUs` their US liquid counterparts (`'us gal'`, `'us pt'`, …). `Cup`,
+  `Tablespoon` and `Teaspoon` have no imperial definition and are US customary, not the metric 250 /
+  15 / 5 ml measures. `FuelEconomy` is the exception and predates the rule: `MilesPerGallon` is per US
+  gallon, `MilesPerGallonImperial` per imperial gallon.
 - Values are plain floats, so ordinary floating-point rounding applies. Round or format at the point of
   display, not in intermediate steps.
 
 ## Adding a unit
 
-1. Create a final class in the family's namespace.
-2. Use `Concerns\SymmetricalUnit` and declare `protected float|int $factor` — the number of base units
-   in one of this unit. For a scale with an offset (like `Temperature`), implement `toBaseValue()` and
-   `fromBaseValue()` by hand instead.
-3. Declare `protected string $symbol`.
-4. Register its identifiers in the family's `classFromIdentifier()` and add the `@method` entries.
-5. Add the unit to the family's test — `identifiers()` and `conversions()`, using the real-world
-   constant rather than the factor you implemented, so the test pins physical correctness.
+A unit is a final class in the family's namespace using `Concerns\SymmetricalUnit` with a `$factor` and
+a `$symbol`, registered in the family's `classFromIdentifier()` and `@method` docblock, and covered by
+a row in the family's `identifiers()` and `conversions()` providers.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the full procedure for both a new unit and a new family — the
+identifier rules, the naming conventions, how to derive test expectations that pin physical correctness,
+and a checklist to run before opening a pull request.
 
 ## Development
 
