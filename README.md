@@ -15,10 +15,11 @@ Nine families ship with the package: `Area`, `FuelEconomy`, `Length`, `Mass`, `P
 
 ## Installation
 
-The package is private, so add the repository alongside the requirement:
+The package is private and requires authentication. These credentials (along with instructions) can be obtained from your Repman account.
+
+After the credentials have been set up, the package can be installed using Composer:
 
 ```bash
-composer config repositories.unit-conversions vcs git@github.com:timekingsoftware/unit-conversions.git
 composer require timeking/unit-conversions
 ```
 
