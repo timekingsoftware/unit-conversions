@@ -7,7 +7,6 @@ namespace TimeKing\UnitConversions\Tests;
 use BadMethodCallException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\TestCase;
 use TimeKing\UnitConversions\Area;
 use TimeKing\UnitConversions\Area\Acre;
 use TimeKing\UnitConversions\Area\Hectare;
@@ -25,8 +24,34 @@ use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
 use TimeKing\UnitConversions\Length\Meter;
 use TypeError;
 
-class AreaTest extends TestCase
+/**
+ * Area carries the family contract like every other family, and on top of that the shared
+ * `Unit` behavior — magic methods, arithmetic, rounding, formatting and the exception paths —
+ * which is tested here once for the whole package instead of in each family.
+ */
+class AreaTest extends ConversionTestCase
 {
+    protected static function family(): string
+    {
+        return Area::class;
+    }
+
+    protected static function baseIdentifier(): string
+    {
+        return 'm2';
+    }
+
+    /**
+     * The area factors are exact by definition rather than rounded to six significant
+     * digits, so the conversions are held to a tighter tolerance than the shared default.
+     */
+    protected function assertUnitValue(float|int $expected, float|int $actual): void
+    {
+        $this->assertEqualsWithDelta($expected, $actual, abs($expected) * 1E-9 + 1E-12);
+    }
+
+    // -----------------
+
     #[Test]
     public function it_creates_a_unit_from_a_shorthand_identifier(): void
     {
@@ -46,21 +71,9 @@ class AreaTest extends TestCase
     }
 
     /**
-     * @param  class-string<Area>  $class
-     */
-    #[Test]
-    #[DataProvider('areaIdentifiers')]
-    public function it_resolves_every_area_identifier_to_its_class(string $identifier, string $class): void
-    {
-        $this->assertInstanceOf($class, Area::from(1, $identifier));
-    }
-
-    /**
-     * Every accepted identifier and the class it resolves to.
-     *
      * @return array<string, array{string, class-string<Area>}>
      */
-    public static function areaIdentifiers(): array
+    public static function identifiers(): array
     {
         return [
             'hectare symbol' => ['ha', Hectare::class],
@@ -89,28 +102,11 @@ class AreaTest extends TestCase
     }
 
     /**
-     * @param  class-string<Area>  $class
-     */
-    #[Test]
-    #[DataProvider('areaConversions')]
-    public function it_converts_every_area_unit_through_square_meters(string $identifier, string $class, float|int $value, float $squareMeters): void
-    {
-        $toBase = Area::from($value, $identifier)->toSquareMeters();
-
-        $this->assertEqualsWithDelta($squareMeters, $toBase->value, abs($squareMeters) * 1E-9);
-
-        $fromBase = Area::from($squareMeters, 'm2')->to($identifier);
-
-        $this->assertInstanceOf($class, $fromBase);
-        $this->assertEqualsWithDelta($value, $fromBase->value, abs($value) * 1E-9);
-    }
-
-    /**
      * One of each unit expressed in square meters, using the exact defined constants.
      *
      * @return array<string, array{string, class-string<Area>, float|int, float}>
      */
-    public static function areaConversions(): array
+    public static function conversions(): array
     {
         return [
             'square kilometer' => ['km2', SquareKilometer::class, 1, 1E6],
@@ -128,15 +124,10 @@ class AreaTest extends TestCase
         ];
     }
 
-    #[Test]
-    public function it_converts_hectares_to_square_meters(): void
-    {
-        $squareMeters = Area::fromHectares(1)->toSquareMeters();
-
-        $this->assertInstanceOf(SquareMeter::class, $squareMeters);
-        $this->assertSame(1E4, $squareMeters->value);
-    }
-
+    /**
+     * The shared contract only converts through the base unit; this is the one hop
+     * between two non-base units.
+     */
     #[Test]
     public function it_converts_square_kilometers_to_hectares(): void
     {
