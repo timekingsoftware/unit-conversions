@@ -130,13 +130,11 @@ as the match arms:
  * @method Fathom toFathoms()
 ```
 
-Nothing tests these docblocks against the identifiers they claim to reach, so verify each new one once
-by hand before you push:
-
-```bash
-php -r "require 'vendor/autoload.php'; echo TimeKing\UnitConversions\Length::fromFathoms(1)->toFeet()->value;"
-# 6
-```
+`tests/MagicMethodTest.php` reads every family docblock and checks the entries against
+`classFromIdentifier()`: each one has to resolve, has to be documented as returning the class it
+actually resolves to, has to be `static` for `fromX()` and not for `toX()`, and every unit class in the
+family directory needs both. So a typo, a wrong return type or a forgotten entry fails the suite — but
+only after you have run it.
 
 ### 4. Extend the family's test
 
@@ -234,7 +232,8 @@ excluded unit.
 
 Every family has exactly one test class extending `tests/ConversionTestCase.php`, which supplies the
 shared contract from two data providers: each identifier resolves to its class, and every unit
-round-trips through the base unit in both directions.
+round-trips through the base unit in both directions. `tests/MagicMethodTest.php` covers the families
+separately — it discovers them from `src/`, so a new one needs nothing registered there.
 
 Pest is the runner, but these are **plain PHPUnit classes** — `extends TestCase`, `#[Test]`,
 `#[DataProvider]`. Do not convert them to Pest's `it()` closures. Pest is here for `--min=100`.

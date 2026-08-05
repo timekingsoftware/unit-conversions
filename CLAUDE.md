@@ -73,6 +73,8 @@ which is why CI enforces **100% line coverage** of `src/`: every new code path n
 unreachable defensive branches are not acceptable — delete them instead.
 `tests/AreaTest.php` is where the shared `Unit` behavior lives (magic methods, `add`/`subtract`,
 `round`, `format`, the exception paths); family tests only add what is specific to them.
+`tests/MagicMethodTest.php` discovers the families from `src/` and holds each family's `@method`
+docblock against `classFromIdentifier()`, so drift between the two fails the suite.
 
 Expected values in `conversions()` must be the real-world constants, not the factor the unit was
 implemented with — that is what makes the suite pin physical correctness instead of the code.
