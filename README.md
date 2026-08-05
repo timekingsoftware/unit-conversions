@@ -25,7 +25,7 @@ composer require timeking/unit-conversions
 
 Requires PHP 8.5 with the `intl` and `mbstring` extensions. The only runtime dependency is
 `illuminate/support`, used for locale-aware number formatting — there is no Laravel application
-required, and nothing to register.
+ required and nothing to register.
 
 ## Concepts
 
@@ -47,8 +47,8 @@ Three equivalent styles, pick whatever reads best at the call site:
 use TimeKing\UnitConversions\Length;
 use TimeKing\UnitConversions\Length\Kilometer;
 
-Length::from(1500, 'm');        // Meter(1500)   — identifier, useful for user input
-Length::fromMeters(1500);       // Meter(1500)   — magic method, IDE-completed
+Length::from(1500, 'm');        // Meter(1500) — identifier, useful for user input
+Length::fromMeters(1500);       // Meter(1500) — magic method, IDE-completed
 
 new Kilometer(1.5);             // Kilometer(1.5) — the value is already in that unit
 ```
@@ -117,9 +117,9 @@ Mass::fromPounds(10)->toKilograms()->round(4)->value;  // 4.5359
 ## Formatting
 
 `format()` runs the value through `Illuminate\Support\Number` (so it is locale-aware) and appends the
-unit symbol by default. Without arguments it uses the unit's precision and whatever locale `Number` is
+unit symbol by default. Without arguments, it uses the unit's precision and whatever locale `Number` is
 currently set to via `Number::useLocale()`. Pass `locale:` explicitly when the output must not depend
-on ambient state, such as in tests.
+on an ambient state, such as in tests.
 
 ```php
 Length::fromMeters(1234.5)->format(locale: 'nl');                       // "1.234,50 m"
@@ -149,7 +149,7 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 
 1. Create a final class in the family's namespace.
 2. Use `Concerns\SymmetricalUnit` and declare `protected float|int $factor` — the number of base units
-   in one of this unit. For a scale with an offset (like `Temperature`), implement `toBaseValue()` and
+   in one of these units. For a scale with an offset (like `Temperature`), implement `toBaseValue()` and
    `fromBaseValue()` by hand instead.
 3. Declare `protected string $symbol`.
 4. Register its identifiers in the family's `classFromIdentifier()` and add the `@method` entries.
