@@ -2,7 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-`README.md` is the API documentation — read it for usage, and keep it in sync when behavior changes.
+`README.md` is the API documentation — read it for usage and keep it in sync when behavior changes.
+`CONTRIBUTING.md` is the full procedure for adding a unit or a family, including the identifier and
+test-writing rules; read it before touching either, and keep it in sync too.
 
 ## Commands
 
@@ -31,7 +33,7 @@ Unit (abstract)  →  Length (abstract family)  →  Meter (final unit)
 `Unit::familyOf()` resolves a family by walking `get_parent_class()` up to the direct child of `Unit`.
 Inserting an intermediate abstract class between a family and its units breaks family resolution — and
 with it compatibility checks and `to()`. Unit classes are `final` and hold no state beyond the
-inherited `readonly float $value`; their behaviour is entirely protected property defaults (`$factor`,
+inherited `readonly float $value`; their behavior is entirely protected property defaults (`$factor`,
 `$symbol`, `$precision`) plus a conversion trait.
 
 Conversion always routes through the family's base unit: `to()` calls `toBaseUnit()` (instance
@@ -69,7 +71,7 @@ Pest is the runner, but the tests are plain PHPUnit classes (`extends TestCase`,
 `#[DataProvider]`) — do not convert them to Pest's `it()` closures. Pest is here for `--min=100`,
 which is why CI enforces **100% line coverage** of `src/`: every new code path needs a test, and
 unreachable defensive branches are not acceptable — delete them instead.
-`tests/AreaTest.php` is where the shared `Unit` behaviour lives (magic methods, `add`/`subtract`,
+`tests/AreaTest.php` is where the shared `Unit` behavior lives (magic methods, `add`/`subtract`,
 `round`, `format`, the exception paths); family tests only add what is specific to them.
 
 Expected values in `conversions()` must be the real-world constants, not the factor the unit was
@@ -77,8 +79,10 @@ implemented with — that is what makes the suite pin physical correctness inste
 `assertUnitValue()` allows a 1e-5 relative tolerance because factors are stored to six significant
 digits.
 
-## Adding a unit
+## Adding a unit or family
 
-Follow the checklist in README.md's "Adding a unit" — new class, trait + `$factor` + `$symbol`,
-register in `classFromIdentifier()`, add the `@method` entries, extend the family's `identifiers()`
-and `conversions()` providers.
+**Follow `CONTRIBUTING.md`** — it is the authoritative procedure and covers the parts that are easy to
+get wrong: identifier casing and snake-case traps, lowercased symbol collisions, imperial versus US
+naming, and deriving test expectations from real-world definitions instead of the factor. The short
+version is: new final class with a trait + `$factor` + `$symbol`, register in `classFromIdentifier()`,
+add the `@method` entries, extend the family's `identifiers()` and `conversions()` providers.

@@ -8,7 +8,7 @@ use TimeKing\UnitConversions\Concerns\SymmetricalUnit;
 use TimeKing\UnitConversions\FuelEconomy;
 
 /**
- * Miles per US liquid gallon: 1.609344 kilometres over 3.785411784 liters.
+ * Miles per US liquid gallon: 1.609344 kilometers over 3.785411784 liters.
  */
 final class MilesPerGallon extends FuelEconomy
 {

@@ -156,14 +156,13 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 
 ## Adding a unit
 
-1. Create a final class in the family's namespace.
-2. Use `Concerns\SymmetricalUnit` and declare `protected float|int $factor` — the number of base units
-   in one of these units. For a scale with an offset (like `Temperature`), implement `toBaseValue()` and
-   `fromBaseValue()` by hand instead.
-3. Declare `protected string $symbol`.
-4. Register its identifiers in the family's `classFromIdentifier()` and add the `@method` entries.
-5. Add the unit to the family's test — `identifiers()` and `conversions()`, using the real-world
-   constant rather than the factor you implemented, so the test pins physical correctness.
+A unit is a final class in the family's namespace using `Concerns\SymmetricalUnit` with a `$factor` and
+a `$symbol`, registered in the family's `classFromIdentifier()` and `@method` docblock, and covered by
+a row in the family's `identifiers()` and `conversions()` providers.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the full procedure for both a new unit and a new family — the
+identifier rules, the naming conventions, how to derive test expectations that pin physical correctness,
+and a checklist to run before opening a pull request.
 
 ## Development
 
