@@ -14,6 +14,8 @@ use TimeKing\UnitConversions\Area\SquareKilometer;
 use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
 use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
 use TimeKing\UnitConversions\Length\Meter;
+use TimeKing\UnitConversions\Volume;
+use TimeKing\UnitConversions\Volume\GallonUs;
 use TypeError;
 
 /**
@@ -44,6 +46,21 @@ class UnitTest extends TestCase
 
         $this->assertInstanceOf(SquareKilometer::class, $area);
         $this->assertSame(2.0, $area->value);
+    }
+
+    /**
+     * Identifiers are matched against normalized input, not literally, because they exist to
+     * take whatever a user typed or pasted: case is ignored, surrounding whitespace goes, and
+     * interior runs collapse to the single space the multi-word identifiers are registered
+     * with. A non-breaking space out of a document counts as whitespace.
+     */
+    #[Test]
+    public function it_normalizes_whitespace_and_case_in_an_identifier(): void
+    {
+        $this->assertInstanceOf(Hectare::class, Area::from(1, "\u{00A0} HA \t"));
+
+        // Volume, because no Area identifier has an interior space to collapse.
+        $this->assertInstanceOf(GallonUs::class, Volume::from(1, 'US  gal'));
     }
 
     #[Test]

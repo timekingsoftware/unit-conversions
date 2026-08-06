@@ -65,9 +65,10 @@ abstract class ConversionTestCase extends TestCase
     {
         $family = static::family();
 
-        $converted = $family::from($value, $identifier)->to(static::baseIdentifier());
+        $unit = $family::from($value, $identifier);
 
-        $this->assertUnitValue($base, $converted->value);
+        $this->assertInstanceOf($class, $unit);
+        $this->assertUnitValue($base, $unit->to(static::baseIdentifier())->value);
     }
 
     /**

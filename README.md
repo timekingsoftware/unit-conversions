@@ -78,8 +78,9 @@ Length::fromKilometers(3)->toBaseUnit();             // Meter(3000.0)
 ```
 
 `to()` accepts a shorthand identifier (`'kg'`), a long identifier (`'kilograms'`) or a fully qualified
-class name (`Kilogram::class`). Identifiers are trimmed and case-insensitive, so `'KM'` and `' km '`
-both resolve to `Kilometer`.
+class name (`Kilogram::class`). Identifiers are case-insensitive and their whitespace is normalized, so
+`'KM'`, `' km '` and `'US  gal'` all resolve — surrounding whitespace is stripped and interior runs
+collapse to the single space the multi-word identifiers are registered with.
 
 The `toX()` / `fromX()` magic methods are the same thing with a nicer name: everything after `to`/`from`
 is snake-cased and looked up as a long identifier (`toNauticalMiles()` → `nautical_miles`). Each family
