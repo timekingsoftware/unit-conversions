@@ -221,7 +221,7 @@ entries in magnitude order, then `to`, then the `toX()` entries in the same orde
 
 A new `tests/AngleTest.php` extending `ConversionTestCase`. Do **not** re-test the shared `Unit`
 behavior — magic methods, `add()`/`subtract()`, `round()`, `format()` and the exception paths live in
-`tests/AreaTest.php` and are tested once for the whole package.
+`tests/UnitTest.php` and are tested once for the whole package.
 
 ### 4. Update the README
 
