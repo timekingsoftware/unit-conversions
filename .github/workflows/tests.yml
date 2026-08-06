@@ -1,6 +1,9 @@
 name: Validation and testing
 
-on: [pull_request]
+on:
+    pull_request:
+    push:
+        branches: [main]
 
 jobs:
     Validate:
@@ -20,7 +23,7 @@ jobs:
                 uses: actions/cache@v4
                 with:
                     path: vendor
-                    key: ${{ runner.os }}-composer-${{ hashFiles('composer.json') }}
+                    key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
                     restore-keys: ${{ runner.os }}-composer-
 
             -   name: Install dependencies

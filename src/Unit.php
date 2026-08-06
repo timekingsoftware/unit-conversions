@@ -7,6 +7,7 @@ namespace TimeKing\UnitConversions;
 use BadMethodCallException;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
+use ReflectionClass;
 use Stringable;
 use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
 use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
@@ -165,6 +166,13 @@ abstract class Unit implements Stringable
     /**
      * Resolves a shorthand identifier or fully qualified class name to a unit class.
      *
+     * Identifiers come from user input, so whitespace is normalized rather than matched
+     * literally: the outside is stripped and interior runs collapse to the single space
+     * the multi-word identifiers are registered with.
+     *
+     * Only a concrete unit resolves: a family such as Length is abstract, so naming one
+     * is as much a mistake as naming a class that is not a unit at all.
+     *
      * @param  string  $unit  The identifier of the unit, which can be a shorthand or fully qualified name.
      * @return class-string<Unit> The resolved unit class.
      *
@@ -172,10 +180,10 @@ abstract class Unit implements Stringable
      */
     protected static function resolveUnitClass(string $unit): string
     {
-        $unit = trim($unit);
+        $unit = Str::squish($unit);
 
         if (str_contains($unit, '\\')) {
-            if (is_a($unit, Unit::class, true) === false) {
+            if (is_a($unit, Unit::class, true) === false || new ReflectionClass($unit)->isAbstract()) {
                 throw new InvalidUnitException("Unit $unit does not exist.");
             }
 

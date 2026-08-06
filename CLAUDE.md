@@ -71,10 +71,13 @@ Pest is the runner, but the tests are plain PHPUnit classes (`extends TestCase`,
 `#[DataProvider]`) — do not convert them to Pest's `it()` closures. Pest is here for `--min=100`,
 which is why CI enforces **100% line coverage** of `src/`: every new code path needs a test, and
 unreachable defensive branches are not acceptable — delete them instead.
-`tests/AreaTest.php` is where the shared `Unit` behavior lives (magic methods, `add`/`subtract`,
-`round`, `format`, the exception paths); family tests only add what is specific to them.
+`tests/UnitTest.php` is where the shared `Unit` behavior lives (magic methods, `add`/`subtract`,
+`round`, `format`, the exception paths). It uses `Area` as an arbitrary concrete family; family tests
+only cover what is specific to them.
 `tests/MagicMethodTest.php` discovers the families from `src/` and holds each family's `@method`
-docblock against `classFromIdentifier()`, so drift between the two fails the suite.
+docblock against `classFromIdentifier()`, so drift between the two fails the suite. It also pins the
+three-level hierarchy: each family abstract and directly under `Unit`, each unit final and directly
+under its family.
 
 Expected values in `conversions()` must be the real-world constants, not the factor the unit was
 implemented with — that is what makes the suite pin physical correctness instead of the code.
