@@ -3,6 +3,8 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 `README.md` is the API documentation — read it for usage and keep it in sync when behavior changes.
+`resources/boost/skills/unit-conversions/SKILL.md` is the same API as an agent skill. That path is where
+Laravel Boost discovers skills shipped by an installed package, so do not move it.
 `CONTRIBUTING.md` is the full procedure for adding a unit or a family, including the identifier and
 test-writing rules; read it before touching either, and keep it in sync too.
 
