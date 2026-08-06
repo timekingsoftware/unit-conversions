@@ -155,6 +155,11 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 - Values are plain floats, so ordinary floating-point rounding applies. Round or format at the point of
   display, not in intermediate steps.
 
+## Using it with an AI agent
+
+The package ships an agent skill at `resources/boost/skills/unit-conversions/SKILL.md`. If your project uses 
+[Laravel Boost](https://github.com/laravel/boost), this skill will be automatically available to you. Just run `php artisan boost:install` to install it.
+
 ## Adding a unit
 
 A unit is a final class in the family's namespace using `Concerns\SymmetricalUnit` with a `$factor` and
