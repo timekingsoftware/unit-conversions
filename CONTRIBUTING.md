@@ -32,7 +32,8 @@ Three constraints are load-bearing. Break one and the failure is confusing rathe
 1. **The hierarchy is exactly three levels**: `Unit` → family (`Length`) → unit (`Meter`).
    `Unit::familyOf()` resolves a family by walking `get_parent_class()` up to the direct child of
    `Unit`. An intermediate abstract class between a family and its units silently becomes "the
-   family", which breaks compatibility checks and `to()`.
+   family", which breaks compatibility checks and `to()`. `tests/MagicMethodTest.php` fails the suite
+   if you try it — but the failure is only obvious because that test spells it out.
 2. **Units are `final` and hold no state** beyond the inherited `readonly float $value`. Behavior is
    protected property defaults (`$factor`, `$symbol`, `$precision`) plus one conversion trait. If you
    feel the need for a constructor or a new property, you are solving the wrong problem — `__construct`

@@ -72,15 +72,58 @@ class MagicMethodTest extends TestCase
             $documented[$prefix][] = $family::classFromIdentifier(Str::snake($name));
         }
 
-        foreach (glob(__DIR__.'/../src/'.class_basename($family).'/*.php') ?: [] as $file) {
-            $unit = $family.'\\'.basename($file, '.php');
-
+        foreach (static::unitsOf($family) as $unit) {
             $this->assertContains($unit, $documented['from'], "$unit has no @method from entry on $family.");
             $this->assertContains($unit, $documented['to'], "$unit has no @method to entry on $family.");
         }
     }
 
+    /**
+     * `Unit::familyOf()` resolves a family by walking `get_parent_class()` up to the direct child
+     * of `Unit`, so the hierarchy has to be exactly three levels deep: an abstract family under
+     * `Unit`, and final units directly under that. An intermediate abstract class silently becomes
+     * "the family", which breaks compatibility checks and `to()`.
+     *
+     * @param  class-string<Unit>  $family
+     */
+    #[Test]
+    #[DataProvider('families')]
+    public function it_keeps_the_hierarchy_three_levels_deep(string $family): void
+    {
+        $this->assertSame(Unit::class, get_parent_class($family), "$family must extend Unit directly.");
+        $this->assertTrue(new ReflectionClass($family)->isAbstract(), "$family must be abstract.");
+
+        foreach (static::unitsOf($family) as $unit) {
+            $this->assertSame($family, get_parent_class($unit), "$unit must extend $family directly.");
+            $this->assertTrue(new ReflectionClass($unit)->isFinal(), "$unit must be final.");
+        }
+    }
+
     // -----------------
+
+    /**
+     * Every unit class in a family's directory, discovered from the filesystem so a new one is
+     * held to the same rules without being registered here.
+     *
+     * @param  class-string<Unit>  $family
+     * @return array<int, class-string<Unit>>
+     */
+    protected static function unitsOf(string $family): array
+    {
+        $units = [];
+
+        foreach (glob(__DIR__.'/../src/'.class_basename($family).'/*.php') ?: [] as $file) {
+            $unit = $family.'\\'.basename($file, '.php');
+
+            if (is_a($unit, Unit::class, true) === false) {
+                self::fail("$unit is not a unit class, so it does not belong in the $family directory.");
+            }
+
+            $units[] = $unit;
+        }
+
+        return $units;
+    }
 
     /**
      * The `fromX()`/`toX()` entries of a family's docblock, as [static, return type, prefix, name].

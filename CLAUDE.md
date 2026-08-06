@@ -75,7 +75,9 @@ unreachable defensive branches are not acceptable — delete them instead.
 `round`, `format`, the exception paths). It uses `Area` as an arbitrary concrete family; family tests
 only cover what is specific to them.
 `tests/MagicMethodTest.php` discovers the families from `src/` and holds each family's `@method`
-docblock against `classFromIdentifier()`, so drift between the two fails the suite.
+docblock against `classFromIdentifier()`, so drift between the two fails the suite. It also pins the
+three-level hierarchy: each family abstract and directly under `Unit`, each unit final and directly
+under its family.
 
 Expected values in `conversions()` must be the real-world constants, not the factor the unit was
 implemented with — that is what makes the suite pin physical correctness instead of the code.
