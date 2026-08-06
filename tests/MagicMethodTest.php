@@ -21,14 +21,20 @@ class MagicMethodTest extends TestCase
     /**
      * Every family, discovered from the filesystem so a new one is covered without being registered here.
      *
+     * A family is exactly the class that owns a directory of units, so discovery goes by directory
+     * rather than by `src/*.php`. That also keeps a made-up class name away from the autoloader: a
+     * name built from the file name of anything in `src/` that is not a class — a helper file loaded
+     * through Composer's `files`, say — resolves through PSR-4 and loads that file a second time.
+     * `Concerns` and `Exceptions` have no matching class, so they fall out on the `is_a()` check.
+     *
      * @return array<string, array{class-string<Unit>}>
      */
     public static function families(): array
     {
         $families = [];
 
-        foreach (glob(__DIR__.'/../src/*.php') ?: [] as $file) {
-            $name = basename($file, '.php');
+        foreach (glob(__DIR__.'/../src/*', GLOB_ONLYDIR) ?: [] as $directory) {
+            $name = basename($directory);
             $class = 'TimeKing\\UnitConversions\\'.$name;
 
             if ($class !== Unit::class && is_a($class, Unit::class, true)) {
