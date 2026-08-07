@@ -14,13 +14,6 @@ composer test      # pest only
 composer coverage  # pest --coverage --min=100, needs Xdebug or PCOV
 ```
 
-`composer coverage` needs a coverage driver. With Xdebug installed but not in coverage mode:
-
-```bash
-XDEBUG_MODE=coverage composer coverage      # bash
-$env:XDEBUG_MODE = 'coverage'; composer coverage    # PowerShell
-```
-
 CI runs `composer check` plus the coverage gate, and **fails below 100% line coverage of `src/`**.
 That is not a stylistic preference: it is what stops a unit from shipping with a factor nothing ever
 multiplied.
@@ -139,8 +132,8 @@ only after you have run it.
 
 ### 4. Extend the family's test
 
-See [Writing the tests](#writing-the-tests). Two rows: one in `identifiers()` per accepted identifier,
-one in `conversions()` for the unit itself.
+See [Writing the tests](#writing-the-tests). Two rows: one in `identifiers` per accepted identifier,
+one in `conversions` for the unit itself.
 
 ### 5. Update the README when the behavior is surprising
 
@@ -220,7 +213,7 @@ entries in magnitude order, then `to`, then the `toX()` entries in the same orde
 
 ### 3. Write the family's test
 
-A new `tests/AngleTest.php` extending `ConversionTestCase`. Do **not** re-test the shared `Unit`
+A new `tests/AngleTest.php` calling `familyContract()`. Do **not** re-test the shared `Unit`
 behavior — magic methods, `add()`/`subtract()`, `round()`, `format()` and the exception paths live in
 `tests/UnitTest.php` and are tested once for the whole package.
 
@@ -231,51 +224,42 @@ excluded unit.
 
 ## Writing the tests
 
-Every family has exactly one test class extending `tests/ConversionTestCase.php`, which supplies the
-shared contract from two data providers: each identifier resolves to its class, and every unit
-round-trips through the base unit in both directions. `tests/MagicMethodTest.php` covers the families
-separately — it discovers them from `src/`, so a new one needs nothing registered there.
-
-Pest is the runner, but these are **plain PHPUnit classes** — `extends TestCase`, `#[Test]`,
-`#[DataProvider]`. Do not convert them to Pest's `it()` closures. Pest is here for `--min=100`.
+The tests are **Pest tests** — `it()` closures, no test classes. A family's whole file is one call to
+`familyContract()` from `tests/Pest.php`, which declares the shared contract as three dataset-driven
+tests: each identifier resolves to its class, and every unit round-trips through the base unit in both
+directions. `tests/MagicMethodTest.php` covers the families separately — it discovers them from `src/`,
+so a new one needs nothing registered there.
 
 ```php
-class AngleTest extends ConversionTestCase
-{
-    protected static function family(): string
-    {
-        return Angle::class;
-    }
-
-    protected static function baseIdentifier(): string
-    {
-        return 'rad';
-    }
-
-    public static function identifiers(): array
-    {
-        return [
-            'radian symbol' => ['rad', Radian::class],
-            'radian plural' => ['radians', Radian::class],
-            'degree symbol' => ['deg', Degree::class],
-            'degree plural' => ['degrees', Degree::class],
-        ];
-    }
-
-    public static function conversions(): array
-    {
-        return [
-            'radian' => ['rad', Radian::class, 1, 1.0],
-            // A full turn is 360 degrees or 2π radians.
-            'degree' => ['deg', Degree::class, 360, 2 * M_PI],
-        ];
-    }
-}
+familyContract(
+    family: Angle::class,
+    baseUnit: 'rad',
+    identifiers: [
+        'radian symbol' => ['rad', Radian::class],
+        'radian plural' => ['radians', Radian::class],
+        'degree symbol' => ['deg', Degree::class],
+        'degree plural' => ['degrees', Degree::class],
+    ],
+    conversions: [
+        'radian' => ['rad', Radian::class, 1, 1.0],
+        // A full turn is 360 degrees or 2π radians.
+        'degree' => ['deg', Degree::class, 360, 2 * M_PI],
+    ],
+);
 ```
+
+Anything specific to the family goes in plain `it()` blocks below that call — see `TemperatureTest.php`
+for offsets and `FuelEconomyTest.php` for the inverse round trip. Use `expectUnitValue()` from
+`tests/Pest.php` for any converted value.
+
+Two Pest traps to know: `->value` on an expectation returns Pest's own wrapped value rather than a
+`Unit`'s, so assert the class with `expect($unit::class)->toBe(...)` and read `$unit->value` yourself;
+and a docblock on an inline closure is invisible to PHPStan, so a test needing a `class-string` cannot
+take one through a dataset.
 
 ### The rule that matters: never test the factor with the factor
 
-The expected value in `conversions()` must be the **real-world constant, derived independently of the
+The expected value in `conversions` must be the **real-world constant, derived independently of the
 implementation**. If you copy the number out of the class you just wrote, the test passes by
 construction and pins nothing at all — it will keep passing after someone fat-fingers a digit into
 both places.
@@ -293,22 +277,23 @@ Write the expectation the way the unit is *defined*, and let PHP do the arithmet
 ```php
 'cubic yard'  => ['yd3', CubicYard::class, 1, 0.9144 ** 3],            // a yard is exactly 0.9144 m
 'horsepower'  => ['hp', Horsepower::class, 1, 550 * 0.3048 * 4.4482216152605],  // 550 ft·lbf/s
-'us quart'    => ['US qt', QuartUs::class, 1, self::US_GALLON / 4],    // a quarter of a US gallon
+'us quart'    => ['US qt', QuartUs::class, 1, $usGallon / 4],          // a quarter of a US gallon
 'watt hour'   => ['Wh', WattHour::class, 1, 3600.0],                   // a watt sustained an hour
 ```
 
-Where several units divide the same defining volume or mass, hoist it into a private const on the test
-class (`VolumeTest::US_GALLON`) instead of repeating a long literal. Add a one-line comment naming the
-definition — those comments are the only place the physics is written down, and they are what a future
-reader checks against a reference.
+Where several units divide the same defining volume or mass, hoist it into a variable above the
+`familyContract()` call (`$usGallon` in `VolumeTest.php`) instead of repeating a long literal. Add a
+one-line comment naming the definition — those comments are the only place the physics is written down,
+and they are what a future reader checks against a reference.
 
 Pick a value that makes the arithmetic legible, not always `1`: `'degree' => [..., 360, 2 * M_PI]` and
 `'revolution per minute' => ['rpm', ..., 60, 1.0]` say something a value of 1 would bury in decimals.
 
 ### Tolerance
 
-`assertUnitValue()` allows a **1e-5 relative** difference, because factors are stored to six
-significant digits. Two consequences:
+`expectUnitValue()` allows a **1e-5 relative** difference, because factors are stored to six
+significant digits. A family whose factors are exact by definition passes a tighter `tolerance:` to
+`familyContract()`, as `AreaTest.php` does. Two consequences:
 
 - Do not write an expectation that depends on more precision than that.
 - Two units within 1e-5 of each other are indistinguishable to this suite, so a separate class for each
@@ -317,11 +302,11 @@ significant digits. Two consequences:
 
 ### Covering everything
 
-- `identifiers()` needs **one row per accepted identifier**, not per unit — every arm of the match,
+- `identifiers` needs **one row per accepted identifier**, not per unit — every arm of the match,
   including both micro spellings and any alternate symbol. An unlisted arm is an uncovered line.
-- `conversions()` needs **one row per unit**, in the same order as the family, so the two files can be
+- `conversions` needs **one row per unit**, in the same order as the family, so the two files can be
   read side by side.
-- Provider keys become the data set name in the failure output. `'us fluid ounce'` tells you which row
+- Dataset keys become the data set name in the failure output. `'us fluid ounce'` tells you which row
   broke; `'0'` does not.
 - A hand-written `toBaseValue()`/`fromBaseValue()` pair is covered by the two round-trip tests, since
   they convert in both directions. A conditional inside one of them is not — and if you cannot reach a
@@ -347,7 +332,7 @@ And the checklist:
 - [ ] Long identifier matches the snake-case of the magic method exactly, verified by actually calling
       it once.
 - [ ] `@method` entries added for both `fromX()` and `toX()`.
-- [ ] Test rows added to `identifiers()` and `conversions()`, with the expected value derived from the
+- [ ] Test rows added to `identifiers` and `conversions`, with the expected value derived from the
       real-world definition rather than copied from `$factor`, and a comment naming that definition.
 - [ ] README updated if the family list changed or the decision was surprising.
 - [ ] `composer check` clean and coverage still at 100%.
