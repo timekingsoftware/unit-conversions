@@ -65,26 +65,31 @@ temperature *difference* rather than an absolute reading.
 
 ## Tests
 
-Every family has one test extending `tests/ConversionTestCase.php`, which supplies the shared
-contract (identifier resolution, and a round trip through the base unit in both directions) from two
-data providers, `identifiers()` and `conversions()`.
+Pest tests, functional style — `it()` closures, no test classes. `tests/Pest.php` holds the two shared
+helpers: `familyContract()`, which declares the shared contract (identifier resolution, and a round
+trip through the base unit in both directions) as three dataset-driven tests, and `expectUnitValue()`
+for the tolerance. A family's test file is one `familyContract()` call plus whatever `it()` blocks are
+specific to it.
 
-Pest is the runner, but the tests are plain PHPUnit classes (`extends TestCase`, `#[Test]`,
-`#[DataProvider]`) — do not convert them to Pest's `it()` closures. Pest is here for `--min=100`,
-which is why CI enforces **100% line coverage** of `src/`: every new code path needs a test, and
-unreachable defensive branches are not acceptable — delete them instead.
+CI enforces **100% line coverage** of `src/`: every new code path needs a test, and unreachable
+defensive branches are not acceptable — delete them instead.
 `tests/UnitTest.php` is where the shared `Unit` behavior lives (magic methods, `add`/`subtract`,
 `round`, `format`, the exception paths). It uses `Area` as an arbitrary concrete family; family tests
 only cover what is specific to them.
+
+Two Pest traps: `->value` on an expectation returns Pest's own wrapped value, not the `Unit`'s, so
+assert classes with `expect($unit::class)->toBe(...)`; and PHPStan ignores a docblock on an inline
+closure, so a `class-string` cannot be carried through a dataset (which is why `MagicMethodTest`
+loops the families instead of using one).
 `tests/MagicMethodTest.php` discovers the families from `src/` and holds each family's `@method`
 docblock against `classFromIdentifier()`, so drift between the two fails the suite. It also pins the
 three-level hierarchy: each family abstract and directly under `Unit`, each unit final and directly
 under its family.
 
-Expected values in `conversions()` must be the real-world constants, not the factor the unit was
+Expected values in `conversions` must be the real-world constants, not the factor the unit was
 implemented with — that is what makes the suite pin physical correctness instead of the code.
-`assertUnitValue()` allows a 1e-5 relative tolerance because factors are stored to six significant
-digits.
+`expectUnitValue()` allows a 1e-5 relative tolerance because factors are stored to six significant
+digits; a family with exact factors passes a tighter `tolerance:` to `familyContract()`.
 
 ## Adding a unit or family
 
@@ -92,4 +97,4 @@ digits.
 get wrong: identifier casing and snake-case traps, lowercased symbol collisions, imperial versus US
 naming, and deriving test expectations from real-world definitions instead of the factor. The short
 version is: new final class with a trait + `$factor` + `$symbol`, register in `classFromIdentifier()`,
-add the `@method` entries, extend the family's `identifiers()` and `conversions()` providers.
+add the `@method` entries, add rows to the family's `identifiers` and `conversions` datasets.

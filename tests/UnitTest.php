@@ -2,12 +2,6 @@
 
 declare(strict_types=1);
 
-namespace TimeKing\UnitConversions\Tests;
-
-use BadMethodCallException;
-use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\TestCase;
 use TimeKing\UnitConversions\Area;
 use TimeKing\UnitConversions\Area\Hectare;
 use TimeKing\UnitConversions\Area\SquareKilometer;
@@ -16,286 +10,155 @@ use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
 use TimeKing\UnitConversions\Length\Meter;
 use TimeKing\UnitConversions\Volume;
 use TimeKing\UnitConversions\Volume\GallonUs;
-use TypeError;
 
-/**
+/*
  * The behavior every unit inherits from `Unit` — creation, conversion, magic methods,
  * arithmetic, rounding, formatting, and the exception paths — tested once for the whole
  * package rather than in each family.
  *
  * `Area` is the vehicle, not the subject: nothing here depends on it beyond needing some
  * concrete family with a base unit and a second unit to convert to. The per-family
- * contract lives in `ConversionTestCase`, and `Length` is the family it is exercised on
- * in `LengthTest` like any other.
+ * contract lives in `familyContract()`, and `Area` is exercised through it in `AreaTest`
+ * like any other family.
  */
-class UnitTest extends TestCase
-{
-    #[Test]
-    public function it_creates_a_unit_from_a_shorthand_identifier(): void
-    {
-        $area = Area::from(5, 'ha');
 
-        $this->assertInstanceOf(Hectare::class, $area);
-        $this->assertSame(5.0, $area->value);
-    }
+it('creates a unit from a shorthand identifier', function () {
+    $area = Area::from(5, 'ha');
 
-    #[Test]
-    public function it_creates_a_unit_through_the_magic_from_method(): void
-    {
-        $area = Area::fromSquareKilometers(2);
+    expect($area::class)->toBe(Hectare::class);
+    expect($area->value)->toBe(5.0);
+});
 
-        $this->assertInstanceOf(SquareKilometer::class, $area);
-        $this->assertSame(2.0, $area->value);
-    }
+it('creates a unit through the magic from method', function () {
+    $area = Area::fromSquareKilometers(2);
 
-    /**
-     * Identifiers are matched against normalized input, not literally, because they exist to
-     * take whatever a user typed or pasted: case is ignored, surrounding whitespace goes, and
-     * interior runs collapse to the single space the multi-word identifiers are registered
-     * with. A non-breaking space out of a document counts as whitespace.
-     */
-    #[Test]
-    public function it_normalizes_whitespace_and_case_in_an_identifier(): void
-    {
-        $this->assertInstanceOf(Hectare::class, Area::from(1, "\u{00A0} HA \t"));
+    expect($area::class)->toBe(SquareKilometer::class);
+    expect($area->value)->toBe(2.0);
+});
 
-        // Volume, because no Area identifier has an interior space to collapse.
-        $this->assertInstanceOf(GallonUs::class, Volume::from(1, 'US  gal'));
-    }
+it('normalizes whitespace and case in an identifier', function () {
+    // Identifiers exist to take whatever a user typed or pasted: case is ignored, surrounding
+    // whitespace goes — a non-breaking space out of a document included — and interior runs
+    // collapse to the single space the multi-word identifiers are registered with.
+    expect(Area::from(1, "\u{00A0} HA \t")::class)->toBe(Hectare::class);
 
-    #[Test]
-    public function it_converts_into_the_unit_when_created_on_a_concrete_class(): void
-    {
-        // On a family the value is taken as-is; on a concrete unit it is converted into it.
-        $this->assertSame(2E6, Area::from(2E6, 'm2')->value);
-        $this->assertSame(2.0, SquareKilometer::from(2E6, 'm2')->value);
-    }
+    // Volume, because no Area identifier has an interior space to collapse.
+    expect(Volume::from(1, 'US  gal')::class)->toBe(GallonUs::class);
+});
 
-    // -----------------
+it('converts into the unit when created on a concrete class', function () {
+    // On a family the value is taken as-is; on a concrete unit it is converted into it.
+    expect(Area::from(2E6, 'm2')->value)->toBe(2E6);
+    expect(SquareKilometer::from(2E6, 'm2')->value)->toBe(2.0);
+});
 
-    /**
-     * The shared contract only converts through the base unit; this is the one hop
-     * between two non-base units.
-     */
-    #[Test]
-    public function it_converts_between_two_non_base_units(): void
-    {
-        $hectares = Area::fromSquareKilometers(1)->toHectares();
+// -----------------
 
-        $this->assertInstanceOf(Hectare::class, $hectares);
-        $this->assertSame(100.0, $hectares->value);
-    }
+// The family contract only converts through the base unit; this is the one hop between
+// two non-base units.
+it('converts between two non-base units', function () {
+    $hectares = Area::fromSquareKilometers(1)->toHectares();
 
-    #[Test]
-    public function it_round_trips_a_value_back_to_its_original_unit(): void
-    {
-        $hectares = Area::fromHectares(3.5)
-            ->toSquareKilometers()
-            ->toHectares();
+    expect($hectares::class)->toBe(Hectare::class);
+    expect($hectares->value)->toBe(100.0);
+});
 
-        $this->assertSame(3.5, $hectares->value);
-    }
+it('round trips a value back to its original unit')
+    ->expect(fn () => Area::fromHectares(3.5)->toSquareKilometers()->toHectares()->value)
+    ->toBe(3.5);
 
-    #[Test]
-    public function it_leaves_the_base_unit_unchanged_when_converting_to_itself(): void
-    {
-        $squareMeters = Area::fromSquareMeters(250)->toSquareMeters();
+it('leaves the base unit unchanged when converting to itself')
+    ->expect(fn () => Area::fromSquareMeters(250)->toSquareMeters()->value)
+    ->toBe(250.0);
 
-        $this->assertSame(250.0, $squareMeters->value);
-    }
+// -----------------
 
-    // -----------------
+it('formats the value with its symbol')
+    ->expect(fn () => Area::fromSquareMeters(1234.5)->format(locale: 'en'))
+    ->toBe('1,234.50 m2');
 
-    #[Test]
-    public function it_formats_the_value_with_its_symbol(): void
-    {
-        $formatted = Area::fromSquareMeters(1234.5)->format(locale: 'en');
+it('formats the value without its symbol')
+    ->expect(fn () => Area::fromHectares(10)->format(symbol: false, precision: 0, locale: 'en'))
+    ->toBe('10');
 
-        $this->assertSame('1,234.50 m2', $formatted);
-    }
+it('casts to a string using the raw value')
+    ->expect(fn () => (string) Area::fromHectares(7.25))
+    ->toBe('7.25');
 
-    #[Test]
-    public function it_formats_the_value_without_its_symbol(): void
-    {
-        $formatted = Area::fromHectares(10)->format(symbol: false, precision: 0, locale: 'en');
+// -----------------
 
-        $this->assertSame('10', $formatted);
-    }
+it('adds a bare number and another unit', function () {
+    // A bare number is taken to be in this unit.
+    expect(Area::fromHectares(1)->add(0.5)->value)->toBe(1.5);
 
-    #[Test]
-    public function it_casts_to_a_string_using_the_raw_value(): void
-    {
-        $this->assertSame('7.25', (string) Area::fromHectares(7.25));
-    }
+    // A unit of the same family is converted into this unit first.
+    $sum = Area::fromHectares(1)->add(Area::fromSquareMeters(5000));
 
-    // -----------------
+    expect($sum::class)->toBe(Hectare::class);
+    expect($sum->value)->toBe(1.5);
+});
 
-    #[Test]
-    public function it_adds_a_bare_number_and_another_unit(): void
-    {
-        // A bare number is taken to be in this unit.
-        $this->assertSame(1.5, Area::fromHectares(1)->add(0.5)->value);
+it('subtracts a bare number and another unit', function () {
+    expect(Area::fromHectares(1)->subtract(0.5)->value)->toBe(0.5);
 
-        // A unit of the same family is converted into this unit first.
-        $sum = Area::fromHectares(1)->add(Area::fromSquareMeters(5000));
+    $difference = Area::fromHectares(1)->subtract(Area::fromSquareMeters(5000));
 
-        $this->assertInstanceOf(Hectare::class, $sum);
-        $this->assertSame(1.5, $sum->value);
-    }
+    expect($difference::class)->toBe(Hectare::class);
+    expect($difference->value)->toBe(0.5);
+});
 
-    #[Test]
-    public function it_subtracts_a_bare_number_and_another_unit(): void
-    {
-        $this->assertSame(0.5, Area::fromHectares(1)->subtract(0.5)->value);
+it('rounds to the units own precision by default', function () {
+    $area = Area::fromSquareMeters(1234.5678);
 
-        $difference = Area::fromHectares(1)->subtract(Area::fromSquareMeters(5000));
+    expect($area->round()->value)->toBe(1234.57);
+    expect($area->round(0)->value)->toBe(1235.0);
+});
 
-        $this->assertInstanceOf(Hectare::class, $difference);
-        $this->assertSame(0.5, $difference->value);
-    }
+// -----------------
 
-    #[Test]
-    public function it_rounds_to_the_units_own_precision_by_default(): void
-    {
-        $area = Area::fromSquareMeters(1234.5678);
+it('rejects a name that resolves to no unit', function (Closure $call) {
+    expect($call)->toThrow(InvalidUnitException::class);
+})->with([
+    'unknown identifier' => [fn () => Area::from(1, 'parsec')],
+    'unknown conversion target' => [fn () => Area::fromSquareMeters(1)->to('parsec')],
+    'a class that is not a unit' => [fn () => Area::from(1, stdClass::class)],
+    // A family is abstract, so naming one where a unit belongs is a mistake like any
+    // other unresolvable name rather than a failed instantiation.
+    'a family instead of a unit' => [fn () => Area::from(1, Area::class)],
+    'a family as conversion target' => [fn () => Area::fromSquareMeters(1)->to(Area::class)],
+]);
 
-        $this->assertSame(1234.57, $area->round()->value);
-        $this->assertSame(1235.0, $area->round(0)->value);
-    }
+it('rejects a unit from another family', function (Closure $call) {
+    expect($call)->toThrow(IncompatibleUnitException::class);
+})->with([
+    'instantiating' => [fn () => Area::from(1, Meter::class)],
+    'converting to' => [fn () => Area::fromSquareMeters(1)->to(Meter::class)],
+    'adding' => [fn () => Area::fromHectares(1)->add(new Meter(5))],
+]);
 
-    // -----------------
+// The method name is resolved at runtime, which is the whole point: the magic methods have
+// to reject anything they cannot map to a unit, not just names that look unrelated.
+it('rejects a magic method that maps to no unit', function (string $method) {
+    expect(fn () => Area::fromHectares(1)->{$method}())->toThrow(BadMethodCallException::class);
+    expect(fn () => Area::{$method}(1))->toThrow(BadMethodCallException::class);
+})->with([
+    'unrelated name' => ['wibble'],
+    'unknown target unit' => ['toParsecs'],
+    'unknown source unit' => ['fromParsecs'],
+]);
 
-    #[Test]
-    public function it_throws_when_the_identifier_does_not_exist(): void
-    {
-        $this->expectException(InvalidUnitException::class);
-
-        Area::from(1, 'parsec');
-    }
-
-    #[Test]
-    public function it_throws_when_converting_to_an_unknown_identifier(): void
-    {
-        $this->expectException(InvalidUnitException::class);
-
-        Area::fromSquareMeters(1)->to('parsec');
-    }
-
-    #[Test]
-    public function it_throws_when_a_fully_qualified_class_is_not_a_unit(): void
-    {
-        $this->expectException(InvalidUnitException::class);
-
-        Area::from(1, self::class);
-    }
-
-    /**
-     * A family is abstract, so naming one where a unit belongs is a mistake like any
-     * other unresolvable name rather than a failed instantiation.
-     */
-    #[Test]
-    public function it_throws_when_a_fully_qualified_class_is_a_family(): void
-    {
-        $this->expectException(InvalidUnitException::class);
-
-        Area::from(1, Area::class);
-    }
-
-    #[Test]
-    public function it_throws_when_converting_to_a_family(): void
-    {
-        $this->expectException(InvalidUnitException::class);
-
-        Area::fromSquareMeters(1)->to(Area::class);
-    }
-
-    #[Test]
-    public function it_throws_when_instantiating_a_unit_from_another_family(): void
-    {
-        $this->expectException(IncompatibleUnitException::class);
-
-        Area::from(1, Meter::class);
-    }
-
-    #[Test]
-    public function it_throws_when_converting_to_a_unit_from_another_family(): void
-    {
-        $this->expectException(IncompatibleUnitException::class);
-
-        Area::fromSquareMeters(1)->to(Meter::class);
-    }
-
-    #[Test]
-    public function it_throws_when_adding_a_unit_from_another_family(): void
-    {
-        $this->expectException(IncompatibleUnitException::class);
-
-        Area::fromHectares(1)->add(new Meter(5));
-    }
-
-    // -----------------
-
-    /**
-     * The method name is resolved at runtime, which is the whole point: `__call` has to
-     * reject anything it cannot map to a unit, not just names that look unrelated.
-     */
-    #[Test]
-    #[DataProvider('unsupportedMethods')]
-    public function it_throws_on_an_unsupported_magic_method(string $method): void
-    {
-        $this->expectException(BadMethodCallException::class);
-
-        Area::fromHectares(1)->{$method}();
-    }
-
-    #[Test]
-    #[DataProvider('unsupportedMethods')]
-    public function it_throws_on_an_unsupported_static_magic_method(string $method): void
-    {
-        $this->expectException(BadMethodCallException::class);
-
-        Area::{$method}(1);
-    }
-
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function unsupportedMethods(): array
-    {
-        return [
-            'unrelated name' => ['wibble'],
-            'unknown target unit' => ['toParsecs'],
-            'unknown source unit' => ['fromParsecs'],
-        ];
-    }
-
-    /**
-     * The magic from methods take their value straight from `__callStatic`'s untyped
-     * parameter list, so the number check the signature would normally do is done by hand.
-     * `__callStatic` is called directly here because the `@method` docblocks are typed,
-     * so a non-numeric call through `Area::fromHectares()` would not get past PHPStan.
-     *
-     * @param  array<int, mixed>  $parameters
-     */
-    #[Test]
-    #[DataProvider('nonNumericValues')]
-    public function it_throws_on_a_magic_from_method_without_a_numeric_value(array $parameters): void
-    {
-        $this->expectException(TypeError::class);
-
-        Area::__callStatic('fromHectares', $parameters);
-    }
-
-    /**
-     * @return array<string, array{array<int, mixed>}>
-     */
-    public static function nonNumericValues(): array
-    {
-        return [
-            'no value' => [[]],
-            'numeric string' => [['5']],
-            'null' => [[null]],
-            'unit object' => [[Area::fromHectares(1)]],
-        ];
-    }
-}
+/*
+ * The magic from methods take their value straight from `__callStatic`'s untyped parameter
+ * list, so the number check the signature would normally do is done by hand. `__callStatic`
+ * is called directly here because the `@method` docblocks are typed, so a non-numeric call
+ * through `Area::fromHectares()` would not get past PHPStan. Each dataset row is the
+ * parameter list itself.
+ */
+it('rejects a magic from method without a numeric value', function (mixed ...$parameters) {
+    expect(fn () => Area::__callStatic('fromHectares', array_values($parameters)))->toThrow(TypeError::class);
+})->with([
+    'no value' => [],
+    'numeric string' => ['5'],
+    'null' => [null],
+    'unit object' => [Area::fromHectares(1)],
+]);
