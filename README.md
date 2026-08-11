@@ -23,9 +23,9 @@ After the credentials have been set up, the package can be installed using Compo
 composer require timeking/unit-conversions
 ```
 
-Requires PHP 8.5 with the `intl` and `mbstring` extensions. The only runtime dependency is
-`illuminate/support`, used for locale-aware number formatting — there is no Laravel application
- required and nothing to register.
+Requires PHP 8.5 with the `intl` extension, and has no runtime dependencies. There is nothing to
+register: inside a Laravel application it picks up the locale set through `Illuminate\Support\Number`
+on its own, and outside of one it formats with intl's default locale.
 
 ## Concepts
 
@@ -117,10 +117,11 @@ Mass::fromPounds(10)->toKilograms()->round(4)->value;  // 4.5359
 
 ## Formatting
 
-`format()` runs the value through `Illuminate\Support\Number` (so it is locale-aware) and appends the
-unit symbol by default. Without arguments, it uses the unit's precision and whatever locale `Number` is
-currently set to via `Number::useLocale()`. Pass `locale:` explicitly when the output must not depend
-on an ambient state, such as in tests.
+`format()` formats the value for the locale and appends the unit symbol by default. Without arguments,
+it uses the unit's precision and the ambient locale: whatever `Illuminate\Support\Number` is currently
+set to via `Number::useLocale()` or `Number::withLocale()` when that class is available, and intl's
+default locale otherwise. Pass `locale:` explicitly when the output must not depend on an ambient
+state, such as in tests.
 
 ```php
 Length::fromMeters(1234.5)->format(locale: 'nl');                       // "1.234,50 m"
