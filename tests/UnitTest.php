@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Number;
 use TimeKing\UnitConversions\Area;
 use TimeKing\UnitConversions\Area\Hectare;
 use TimeKing\UnitConversions\Area\SquareKilometer;
@@ -80,6 +81,10 @@ it('formats the value with its symbol')
 it('formats the value without its symbol')
     ->expect(fn () => Area::fromHectares(10)->format(symbol: false, precision: 0, locale: 'en'))
     ->toBe('10');
+
+it('follows the locale laravel is set to')
+    ->expect(fn () => Number::withLocale('nl', fn () => Area::fromSquareMeters(1234.5)->format()))
+    ->toBe('1.234,50 m2');
 
 it('casts to a string using the raw value')
     ->expect(fn () => (string) Area::fromHectares(7.25))

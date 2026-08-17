@@ -6,7 +6,8 @@ namespace TimeKing\UnitConversions;
 
 use BadMethodCallException;
 use Illuminate\Support\Number;
-use Illuminate\Support\Str;
+use Locale;
+use NumberFormatter;
 use ReflectionClass;
 use Stringable;
 use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
@@ -42,7 +43,7 @@ abstract class Unit implements Stringable
     public static function __callStatic(string $name, array $parameters = []): Unit
     {
         if (str_starts_with($name, 'from')) {
-            $identifier = Str::of($name)->after('from')->snake()->toString();
+            $identifier = static::identifierFromMethod($name, 'from');
 
             if (static::classFromIdentifier($identifier) !== null) {
                 $value = $parameters[0] ?? null;
@@ -66,7 +67,7 @@ abstract class Unit implements Stringable
     public function __call(string $name, array $parameters = []): Unit
     {
         if (str_starts_with($name, 'to')) {
-            $identifier = Str::of($name)->after('to')->snake()->toString();
+            $identifier = static::identifierFromMethod($name, 'to');
 
             if (static::classFromIdentifier($identifier) !== null) {
                 return $this->to($identifier);
@@ -180,7 +181,7 @@ abstract class Unit implements Stringable
      */
     protected static function resolveUnitClass(string $unit): string
     {
-        $unit = Str::squish($unit);
+        $unit = static::squish($unit);
 
         if (str_contains($unit, '\\')) {
             if (is_a($unit, Unit::class, true) === false || new ReflectionClass($unit)->isAbstract()) {
@@ -191,6 +192,24 @@ abstract class Unit implements Stringable
         }
 
         return static::classFromIdentifier(strtolower($unit)) ?? throw new InvalidUnitException("Unit $unit does not exist.");
+    }
+
+    /**
+     * Snake-cases the part of a magic method name that follows its prefix, so `toNauticalMiles()`
+     * looks up the `nautical_miles` identifier.
+     */
+    protected static function identifierFromMethod(string $method, string $prefix): string
+    {
+        return strtolower((string) preg_replace('/(.)(?=[A-Z])/u', '$1_', substr($method, strlen($prefix))));
+    }
+
+    /**
+     * Trims the ends and collapses interior whitespace runs — including the non-breaking kind —
+     * to a single space.
+     */
+    protected static function squish(string $value): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $value));
     }
 
     // -----------------
@@ -266,14 +285,14 @@ abstract class Unit implements Stringable
      */
     public function format(bool $symbol = true, ?int $precision = null, ?string $locale = null): string
     {
-        $precision ??= $this->precision;
+        $locale ??= class_exists(Number::class) ? Number::defaultLocale() : Locale::getDefault();
 
-        // Number::format() is typed string|false, but the only failure is an unusable
-        // locale, which throws from the NumberFormatter constructor instead. The cast
-        // is there to satisfy the signature, not to paper over a reachable false.
-        $number = (string) Number::format($this->value, $precision, locale: $locale);
+        $formatter = new NumberFormatter($locale, NumberFormatter::DECIMAL);
+        $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, $precision ?? $this->precision);
 
-        return $symbol ? Str::squish($number.' '.$this->symbol) : $number;
+        $number = (string) $formatter->format($this->value);
+
+        return $symbol ? static::squish($number.' '.$this->symbol) : $number;
     }
 
     // -----------------
