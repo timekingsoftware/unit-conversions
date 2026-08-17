@@ -86,8 +86,9 @@ point of display, never in an intermediate step.
 ## Formatting
 
 `format()` is locale-aware and appends the unit symbol by default. The default locale is ambient
-— whatever `Illuminate\Support\Number` is set to via `Number::useLocale()`, which is `'en'` until
-changed. Pass `locale:` explicitly anywhere the output is asserted, such as in a test.
+— in a Laravel application, whatever `Illuminate\Support\Number` is set to via `Number::useLocale()`,
+which is `'en'` until changed. Pass `locale:` explicitly anywhere the output is asserted, such as in
+a test.
 
 ```php
 Length::fromMeters(1234.5)->format(locale: 'en');                 // "1,234.50 m"

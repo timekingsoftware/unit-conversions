@@ -22,7 +22,9 @@ vendor/bin/pest tests/LengthTest.php
 vendor/bin/pest --filter=it_converts_a_unit_to_the_base_unit
 ```
 
-PHP 8.5 with `intl` and `mbstring`. Only runtime dependency is `illuminate/support` (used for `Number`/`Str`).
+PHP 8.5 with `intl`. No runtime dependencies: `format()` uses `NumberFormatter` directly and only
+reaches for `Illuminate\Support\Number::defaultLocale()` when that class happens to be loadable, so a
+Laravel application's `Number::useLocale()`/`withLocale()` still carries into it.
 
 ## Architecture
 

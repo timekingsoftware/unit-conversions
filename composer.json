@@ -12,11 +12,10 @@
 	"homepage": "https://timeking.nl",
 	"require": {
 		"php": "^8.5",
-		"ext-intl": "*",
-		"ext-mbstring": "*",
-		"illuminate/support": "^13.0"
+		"ext-intl": "*"
 	},
 	"require-dev": {
+		"illuminate/support": "^13.0",
 		"laravel/pint": "^1.0",
 		"pestphp/pest": "^5.0",
 		"pestphp/pest-plugin-phpstan": "^5.0",
