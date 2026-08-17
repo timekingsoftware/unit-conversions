@@ -9,7 +9,17 @@
 		"measurement",
 		"quantities"
 	],
-	"homepage": "https://timeking.nl",
+	"homepage": "https://github.com/timekingsoftware/unit-conversions",
+	"authors": [
+		{
+			"name": "Léandro Tijink",
+			"homepage": "https://github.com/leandrotijink"
+		}
+	],
+	"support": {
+		"issues": "https://github.com/timekingsoftware/unit-conversions/issues",
+		"source": "https://github.com/timekingsoftware/unit-conversions"
+	},
 	"require": {
 		"php": "^8.5",
 		"ext-intl": "*"
