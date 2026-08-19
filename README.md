@@ -1,5 +1,9 @@
 # Unit conversions
 
+[![Tests](https://github.com/timekingsoftware/unit-conversions/actions/workflows/tests.yml/badge.svg)](https://github.com/timekingsoftware/unit-conversions/actions/workflows/tests.yml)
+[![Latest version](https://img.shields.io/packagist/v/timeking/unit-conversions)](https://packagist.org/packages/timeking/unit-conversions)
+[![License](https://img.shields.io/packagist/l/timeking/unit-conversions)](LICENSE.md)
+
 Small, immutable value objects for physical quantities: create one from a value plus a unit, convert
 it to any other unit in the same family, do simple arithmetic with it, and format it for display.
 
@@ -14,10 +18,6 @@ Twelve families ship with the package: `Area`, `Energy`, `Frequency`, `FuelEcono
 `Power`, `Pressure`, `Speed`, `Temperature`, `Time` and `Volume`.
 
 ## Installation
-
-The package is private and requires authentication. These credentials (along with instructions) can be obtained from your Repman account.
-
-After the credentials have been set up, the package can be installed using Composer:
 
 ```bash
 composer require timeking/unit-conversions
@@ -181,8 +181,9 @@ composer coverage  # pest --coverage --min=100, needs a coverage driver
 composer pint      # apply formatting
 ```
 
-Tests run on [Pest](https://pestphp.com), but they are ordinary PHPUnit test classes rather than
-Pest's `it()` closures — Pest is there for its runner and its `--min` coverage gate.
+Tests run on [Pest](https://pestphp.com) in its functional style: `it()` closures, no test classes.
+`tests/Pest.php` holds `familyContract()`, which declares the contract every family is held to, so a
+family's test file is that one call plus whatever is specific to it.
 
 CI runs the same steps and fails when line coverage of `src/` drops below 100%, so a new unit or code
 path needs a test alongside it.
