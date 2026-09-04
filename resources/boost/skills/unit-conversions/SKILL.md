@@ -1,6 +1,6 @@
 ---
 name: unit-conversions
-description: Converting, formatting and doing arithmetic with physical quantities using the timeking/unit-conversions package — length, mass, temperature, volume, area, speed, pressure, energy, power, time, frequency and fuel economy. Use whenever code creates or converts a unit of measurement, formats one for display, or references a TimeKing\UnitConversions class.
+description: Converting, formatting and doing arithmetic with physical quantities using the timeking/unit-conversions package — length, mass, temperature, volume, area, speed, pressure, energy, power, time, frequency, fuel economy and currency. Use whenever code creates or converts a unit of measurement or a currency amount, formats one for display, or references a TimeKing\UnitConversions class.
 ---
 
 # timeking/unit-conversions
@@ -15,8 +15,8 @@ Three levels: `Unit` (abstract) → family (`Length`, abstract) → unit (`Meter
 instance holds one `readonly float $value`, expressed in its own unit, and is immutable: every
 conversion and every modifier returns a new instance.
 
-Twelve families: `Area`, `Energy`, `Frequency`, `FuelEconomy`, `Length`, `Mass`, `Power`,
-`Pressure`, `Speed`, `Temperature`, `Time`, `Volume`.
+Thirteen families: `Area`, `Currency`, `Energy`, `Frequency`, `FuelEconomy`, `Length`, `Mass`,
+`Power`, `Pressure`, `Speed`, `Temperature`, `Time`, `Volume`.
 
 Conversion always routes through the family's base unit, so any unit reaches any other in the
 same family. Crossing families throws.
@@ -83,6 +83,28 @@ or milliwatt (`mHz`/`MHz`, `mPa`/`MPa`, `mJ`/`MJ`, `mW`/`MW`).
 **Values are plain floats.** Ordinary floating-point rounding applies. Round or format at the
 point of display, never in an intermediate step.
 
+**`Currency` fetches its rates.** It is the only family that reaches the network: the first
+conversion of a currency requests its rate from api.frankfurter.dev over HTTPS, and the rate is
+then held for the life of the process. Eight currencies are registered — `UnitedStatesDollar`
+(the base unit), `Euro`, `BritishPound`, `JapaneseYen`, `SwissFranc`, `AustralianDollar`,
+`CanadianDollar`, `ChineseYuan` — named after the currency rather than its code, and identified
+by the ISO 4217 code (`'eur'`) or the name in either number (`'euro'`, `'euros'`). Yen and yuan
+have no separate plural. A failed request or a day with no published rate throws
+`Exceptions\ExchangeRateException`.
+
+```php
+Currency::fromEuro(100)->toUnitedStatesDollar();  // at the latest published rates
+Currency::useDate('2020-03-13');                  // pin every conversion to one day
+Currency::useDate(null);                          // back to the latest
+Currency::flushRates();                           // drop what has been fetched
+```
+
+Rates come from api.frankfurter.dev's v2 API, which blends several central banks and carries 165
+currencies. How far back each one goes differs, and a day outside its range throws rather than
+answering with a nearby one. Never quote a `Currency` conversion as a real-time or dealable rate,
+and never use it for amounts that have to balance — the value is the same `float` as everywhere
+else in the package.
+
 ## Formatting
 
 `format()` is locale-aware and appends the unit symbol by default. The default locale is ambient
@@ -107,3 +129,4 @@ ties: at precision 0, `2.5` formats as `"2"` (half to even) but rounds to `3.0` 
 | A unit from another family | `Exceptions\IncompatibleUnitException` |
 | `toX()`/`fromX()` naming no registered identifier | `BadMethodCallException` |
 | A non-numeric value passed to `fromX()` | `TypeError` |
+| No exchange rate for a currency and day, or a failed request | `Exceptions\ExchangeRateException` |

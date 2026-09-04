@@ -14,8 +14,8 @@ Length::fromMeters(1500)->toKilometers()->value;   // 1.5
 Length::from(1500, 'm')->to('km')->format();       // "1.50 km"
 ```
 
-Twelve families ship with the package: `Area`, `Energy`, `Frequency`, `FuelEconomy`, `Length`, `Mass`,
-`Power`, `Pressure`, `Speed`, `Temperature`, `Time` and `Volume`.
+Thirteen families ship with the package: `Area`, `Currency`, `Energy`, `Frequency`, `FuelEconomy`,
+`Length`, `Mass`, `Power`, `Pressure`, `Speed`, `Temperature`, `Time` and `Volume`.
 
 ## Installation
 
@@ -25,7 +25,8 @@ composer require timeking/unit-conversions
 
 Requires PHP 8.5 with the `intl` extension, and has no runtime dependencies. There is nothing to
 register: inside a Laravel application it picks up the locale set through `Illuminate\Support\Number`
-on its own, and outside of one it formats with intl's default locale.
+on its own, and outside of one it formats with intl's default locale. Only [`Currency`](#currency)
+reaches the network, and only when a currency is actually converted.
 
 ## Concepts
 
@@ -132,6 +133,53 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 (string) Length::fromKilometers(7.25);   // "7.25" — raw value, no formatting, no symbol
 ```
 
+## Currency
+
+`Currency` behaves like every other family, with one difference: a rate is not a constant, so a
+conversion only means something for a given day. It converts through the exchange rates published by
+[Frankfurter](https://frankfurter.dev)'s v2 API, which blends the rates of several central banks and
+carries 165 currencies.
+
+Eight of them are registered: `UnitedStatesDollar` (the base unit), `Euro`, `BritishPound`,
+`JapaneseYen`, `SwissFranc`, `AustralianDollar`, `CanadianDollar` and `ChineseYuan`. Adding another of
+the 165 is [a small change](CONTRIBUTING.md#adding-a-currency).
+
+```php
+use TimeKing\UnitConversions\Currency;
+
+Currency::fromEuro(100)->toUnitedStatesDollar();   // UnitedStatesDollar, at the latest published rates
+Currency::from(100, 'eur')->to('jpy');             // JapaneseYen, converted through the dollar
+```
+
+Units are identified by their ISO 4217 code (`'eur'`) or their name, singular or plural (`'euro'`,
+`'euros'`, `'united_states_dollars'`). The code doubles as the symbol, so `format()` gives
+`"100.00 AUD"` rather than a `$` that could be read as any of three other dollars here.
+
+`useDate()` pins conversions to the rates published for a particular day. It is the only addition to
+the API — the value objects, `to()`, `from()`, the magic methods and arithmetic all behave exactly as
+they do in the other families:
+
+```php
+Currency::useDate('2020-03-13');                        // anything DateTimeImmutable parses
+Currency::useDate(new DateTimeImmutable('2020-03-13')); // or a date object
+
+Currency::fromEuro(100)->toUnitedStatesDollar()->round()->value;   // 111.7, as published that day
+
+Currency::useDate(null);   // back to the latest published rates
+```
+
+Rates are fetched over HTTPS the first time a currency is converted — one request per currency, asking
+only for the one being converted — and then kept for the life of the process. A long-running worker
+converting at the latest rates should drop them when it wants fresher ones:
+
+```php
+Currency::flushRates();
+```
+
+How far back a currency goes is its own — the feed carries a start date per code — and a day outside
+that range throws rather than quietly answering with a nearby one. A weekend is not special: the feed
+quotes it, so it does not fall back to the Friday.
+
 ## Exceptions
 
 | Situation | Exception |
@@ -139,6 +187,7 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 | Unknown identifier, e.g. `Length::from(1, 'parsec')` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
 | Unit from another family, e.g. `Area::fromSquareMeters(1)->to(Meter::class)` | `TimeKing\UnitConversions\Exceptions\IncompatibleUnitException` |
 | Unsupported magic method, e.g. `Length::fromMeters(1)->toParsecs()` | `BadMethodCallException` |
+| No exchange rate for a currency and day, e.g. `Currency::useDate('1998-01-05')` | `TimeKing\UnitConversions\Exceptions\ExchangeRateException` |
 
 ## Notes
 
@@ -155,6 +204,14 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
   gallon, `MilesPerGallonImperial` per imperial gallon.
 - Values are plain floats, so ordinary floating-point rounding applies. Round or format at the point of
   display, not in intermediate steps.
+- `Currency` units are named after the currency rather than its code — `UnitedStatesDollar`, not `Usd`
+  — which keeps them consistent with the rest of the package, and codes would not extend to the rest
+  of the feed anyway, since `Try` cannot be a class name in PHP. They accept both the singular and the
+  plural name, except where English has no separate plural: `'japanese_yen'` and `'chinese_yuan'` stay
+  as they are, like `'horsepower'` and `'hertz'`. A currency declares no factor at all — the family
+  holds the conversion, because a rate is fetched rather than defined.
+- Money is held in the same `float` as every other value, so `Currency` is for display-grade
+  conversion. Amounts that have to balance belong in a minor-unit integer type, not here.
 
 ## Using it with an AI agent
 

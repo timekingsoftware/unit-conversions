@@ -141,6 +141,28 @@ The README's Notes section is where the non-obvious decisions live — an exclud
 ambiguity, a symbol that had to be spelled unusually. If your unit needed a paragraph of reasoning in
 this pull request, it needs a line there.
 
+## Adding a currency
+
+`Currency` breaks three of the rules above on purpose, so follow its own shape rather than the
+worked example:
+
+- The class is named after the currency, not its code: `UnitedStatesDollar`, not `Usd`. `Try` cannot
+  be a class name at all, so the codes were never a workable convention for the whole feed.
+- A currency declares a `$symbol` — its ISO 4217 code, which doubles as the display symbol — and
+  nothing else. No trait and no `$factor`: the family implements `toBaseValue()`/`fromBaseValue()`
+  once for all of them, because a rate is fetched rather than defined. Set `$precision = 0` where the
+  currency has no minor unit in circulation.
+- The identifiers are the lowercased code plus the name in **both** numbers — `'eur'`, `'euro'`,
+  `'euros'` — and three `@method` entries to match. Where English has no separate plural, the single
+  form stands alone, as `'japanese_yen'` and `'chinese_yuan'` do.
+
+Only a currency api.frankfurter.dev publishes can be added — anything else has no rate to fetch. Its
+v2 API carries 165 active currencies, and `/v2/currencies` is the list, with the name, symbol and
+date range of each. `tests/FakeExchangeRates.php`
+stands in for the feed, so add the currency's rate for 2020-03-13 to the `$rates` array in
+`tests/CurrencyTest.php` and write the expected value as `1 / $rates['XXX']`, which is the only thing
+a rate-backed conversion can pin.
+
 ## Adding a family
 
 Worked example: an `Angle` family. Same steps as above for each unit, plus the following.
