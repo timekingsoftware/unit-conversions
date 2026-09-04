@@ -47,6 +47,10 @@ since `__construct` is `final` and those methods are non-static).
 Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base unit itself) and
 `SymmetricalUnit` (single `$factor` = base units per one of this unit). Anything non-linear —
 `Temperature` offsets, `FuelEconomy` reciprocals — implements `toBaseValue()`/`fromBaseValue()` by hand.
+`Currency` implements them on the *family* instead of per unit, because the factor is an exchange rate
+fetched from api.frankfurter.dev at conversion time: its units declare only their ISO code as
+`$symbol`, and `Currency::useDate()` plus a process-lifetime rate cache are the whole of its extra API.
+Any signature there must stay `float|int`, or `Concerns\BaseUnit` stops being compatible with it.
 
 A family carries three things that must stay consistent with each other:
 
@@ -78,6 +82,12 @@ defensive branches are not acceptable — delete them instead.
 `tests/UnitTest.php` is where the shared `Unit` behavior lives (magic methods, `add`/`subtract`,
 `round`, `format`, the exception paths). It uses `Area` as an arbitrary concrete family; family tests
 only cover what is specific to them.
+
+`tests/FakeExchangeRates.php` is a stream wrapper registered over `https` for the length of a
+`CurrencyTest` case, which is how the fetch path reaches 100% without a request leaving the machine.
+It records the URLs asked for and serves only the code the query names. Two things to know: PHPUnit
+reports a warning even when the call suppresses it, so the failed-request test has to swap the error
+handler out; and `NumberFormatter` rounds half to even, so never assert a formatted tie.
 
 Two Pest traps: `->value` on an expectation returns Pest's own wrapped value, not the `Unit`'s, so
 assert classes with `expect($unit::class)->toBe(...)`; and PHPStan ignores a docblock on an inline
