@@ -19,17 +19,17 @@ use TimeKing\UnitConversions\Tests\FakeExchangeRates;
  * pins a foot. What the contract below does pin is that every class asks for its own ISO code
  * and that the rate is applied in the right direction.
  *
- * These are the rates api.frankfurter.dev served for 2020-03-13 against the dollar, so a euro
- * was worth 1 / 0.90058 dollars that day — more than a dollar, not less.
+ * These are the rates api.frankfurter.dev served for 2020-03-13 against the dollar, so the euro
+ * was worth 1 / 0.89526 dollars that day — more than a dollar, not less.
  */
 $rates = [
-    'AUD' => 1.5926,
-    'CAD' => 1.3859,
-    'CHF' => 0.95533,
-    'CNY' => 6.9873,
-    'EUR' => 0.90058,
-    'GBP' => 0.80214,
-    'JPY' => 107.27,
+    'AUD' => 1.5884,
+    'CAD' => 1.3851,
+    'CHF' => 0.94833,
+    'CNY' => 6.9947,
+    'EUR' => 0.89526,
+    'GBP' => 0.79426,
+    'JPY' => 105.86,
 ];
 
 beforeEach(function () use ($rates) {
@@ -91,7 +91,7 @@ familyContract(
 it('asks only for the currency being converted', function () {
     Currency::fromEuro(10)->toUnitedStatesDollar();
 
-    expect(FakeExchangeRates::$requests)->toBe(['https://api.frankfurter.dev/v1/2020-03-13?base=USD&symbols=EUR']);
+    expect(FakeExchangeRates::$requests)->toBe(['https://api.frankfurter.dev/v2/rate/USD/EUR?date=2020-03-13']);
 });
 
 it('needs no rate for the dollar itself', function () {
@@ -100,8 +100,8 @@ it('needs no rate for the dollar itself', function () {
 });
 
 it('converts between two currencies through the dollar', function () {
-    // 10 euro bought 11.10 dollars on 2020-03-13, which bought 8.91 pounds.
-    expectUnitValue(Currency::fromEuro(10)->toBritishPound()->value, 10 / 0.90058 * 0.80214, 1E-9);
+    // 10 euro bought 11.17 dollars on 2020-03-13, which bought 8.87 pounds.
+    expectUnitValue(Currency::fromEuro(10)->toBritishPound()->value, 10 / 0.89526 * 0.79426, 1E-9);
 
     expect(FakeExchangeRates::$requests)->toHaveCount(2);
 });
@@ -125,14 +125,14 @@ it('asks for the latest rates when no day is configured', function () {
     Currency::useDate(null);
     Currency::fromEuro(10)->toUnitedStatesDollar();
 
-    expect(FakeExchangeRates::$requests)->toBe(['https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR']);
+    expect(FakeExchangeRates::$requests)->toBe(['https://api.frankfurter.dev/v2/rate/USD/EUR']);
 });
 
 it('accepts a date object as well as a string', function () {
     Currency::useDate(new DateTimeImmutable('2020-03-13 16:45:00'));
     Currency::fromEuro(10)->toUnitedStatesDollar();
 
-    expect(FakeExchangeRates::$requests)->toBe(['https://api.frankfurter.dev/v1/2020-03-13?base=USD&symbols=EUR']);
+    expect(FakeExchangeRates::$requests)->toBe(['https://api.frankfurter.dev/v2/rate/USD/EUR?date=2020-03-13']);
 });
 
 it('throws when the rate cannot be fetched', function () {
@@ -150,11 +150,11 @@ it('throws when the rate cannot be fetched', function () {
     }
 });
 
-it('throws when no rate is published for the day', function () {
+it('throws when the response carries no rate', function () {
     FakeExchangeRates::$rates = [];
 
     expect(fn () => Currency::fromEuro(10)->toUnitedStatesDollar())
-        ->toThrow(ExchangeRateException::class, 'No EUR exchange rate is published for 2020-03-13.');
+        ->toThrow(ExchangeRateException::class, 'The EUR exchange rate for 2020-03-13 could not be read.');
 });
 
 // The ISO code doubles as the symbol, so a formatted amount cannot be read as the wrong dollar.

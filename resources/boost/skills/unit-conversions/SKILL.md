@@ -99,10 +99,11 @@ Currency::useDate(null);                          // back to the latest
 Currency::flushRates();                           // drop what has been fetched
 ```
 
-Rates come from the European Central Bank's reference rates: one working day at a time back to
-1999-01-04, so a weekend resolves to the Friday before it. Never quote a `Currency` conversion as
-a real-time or dealable rate, and never use it for amounts that have to balance — the value is
-the same `float` as everywhere else in the package.
+Rates come from api.frankfurter.dev's v2 API, which blends several central banks and carries 165
+currencies. How far back each one goes differs, and a day outside its range throws rather than
+answering with a nearby one. Never quote a `Currency` conversion as a real-time or dealable rate,
+and never use it for amounts that have to balance — the value is the same `float` as everywhere
+else in the package.
 
 ## Formatting
 

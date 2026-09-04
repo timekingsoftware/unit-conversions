@@ -156,8 +156,9 @@ worked example:
   `'euros'` — and three `@method` entries to match. Where English has no separate plural, the single
   form stands alone, as `'japanese_yen'` and `'chinese_yuan'` do.
 
-Only a currency api.frankfurter.dev publishes can be added — anything else has no rate to fetch, and
-the eight registered are a deliberate subset of the thirty it carries. `tests/FakeExchangeRates.php`
+Only a currency api.frankfurter.dev publishes can be added — anything else has no rate to fetch. Its
+v2 API carries 165 active currencies, and `/v2/currencies` is the list, with the name, symbol and
+date range of each. `tests/FakeExchangeRates.php`
 stands in for the feed, so add the currency's rate for 2020-03-13 to the `$rates` array in
 `tests/CurrencyTest.php` and write the expected value as `1 / $rates['XXX']`, which is the only thing
 a rate-backed conversion can pin.

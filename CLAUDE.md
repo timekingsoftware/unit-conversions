@@ -48,7 +48,8 @@ Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base uni
 `SymmetricalUnit` (single `$factor` = base units per one of this unit). Anything non-linear —
 `Temperature` offsets, `FuelEconomy` reciprocals — implements `toBaseValue()`/`fromBaseValue()` by hand.
 `Currency` implements them on the *family* instead of per unit, because the factor is an exchange rate
-fetched from api.frankfurter.dev at conversion time: its units declare only their ISO code as
+fetched from api.frankfurter.dev's v2 API (`/v2/rate/USD/{code}`, optional `?date=`) at conversion
+time — note v1 exists and carries only the 30 ECB currencies. Its units declare only their ISO code as
 `$symbol`, and `Currency::useDate()` plus a process-lifetime rate cache are the whole of its extra API.
 Any signature there must stay `float|int`, or `Concerns\BaseUnit` stops being compatible with it.
 

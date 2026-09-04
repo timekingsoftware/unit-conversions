@@ -17,9 +17,8 @@ use TimeKing\UnitConversions\Currency\UnitedStatesDollar;
 use TimeKing\UnitConversions\Exceptions\ExchangeRateException;
 
 /**
- * Money, converted through the exchange rates published by api.frankfurter.dev: the European
- * Central Bank's reference rates, quoted here against the dollar, for every working day since
- * 1999-01-04.
+ * Money, converted through the exchange rates published by api.frankfurter.dev, which blends the
+ * rates of several central banks and quotes them here against the dollar.
  *
  * A rate is not a constant the way a foot is, so a conversion only means something for a given
  * day. Conversions use the latest published rates until `useDate()` pins them to one; nothing
@@ -58,7 +57,7 @@ use TimeKing\UnitConversions\Exceptions\ExchangeRateException;
  */
 abstract class Currency extends Unit
 {
-    private const string ENDPOINT = 'https://api.frankfurter.dev/v1';
+    private const string ENDPOINT = 'https://api.frankfurter.dev/v2';
 
     /**
      * @var class-string<Unit>
@@ -85,9 +84,9 @@ abstract class Currency extends Unit
     /**
      * Pins conversions to the rates published for a given day.
      *
-     * Rates are published once per working day, so a weekend or a holiday resolves to the working
-     * day before it, and a day before 1999-01-04 has none at all. Passing null goes back to the
-     * latest published rates.
+     * How far back a currency goes is its own — `/v2/currencies` carries a start date per code — and
+     * a day outside that range throws rather than falling back to a nearby one. Passing null goes
+     * back to the latest published rates.
      *
      * @param  DateTimeInterface|string|null  $date  The day to convert for, as a date object or anything DateTimeImmutable parses.
      */
@@ -131,14 +130,20 @@ abstract class Currency extends Unit
     }
 
     /**
-     * Fetches a single rate, asking for nothing but the currency being converted.
+     * Fetches the single pair being converted, quoted against the family's own base unit.
      *
-     * @throws ExchangeRateException If the rate is not published or cannot be fetched.
+     * An unpublished day and an unknown currency both answer with an error status rather than an
+     * empty rate, so a failed request covers them too.
+     *
+     * @param  string  $date  The day to fetch for, or `latest` for the most recent publication.
+     *
+     * @throws ExchangeRateException If the rate cannot be fetched or read.
      */
     private static function fetchRate(string $date, string $code): float
     {
-        // The base is the family's own base unit, so a rate arrives already quoted against the dollar.
-        $response = @file_get_contents(self::ENDPOINT."/$date?base=USD&symbols=$code", false, stream_context_create([
+        $url = self::ENDPOINT."/rate/USD/$code".($date === 'latest' ? '' : "?date=$date");
+
+        $response = @file_get_contents($url, false, stream_context_create([
             'http' => ['timeout' => 10, 'header' => 'Accept: application/json'],
         ]));
 
@@ -146,10 +151,10 @@ abstract class Currency extends Unit
             throw new ExchangeRateException("Could not fetch the $code exchange rate for $date.");
         }
 
-        /** @var array{rates?: array<string, float>} $payload */
+        /** @var array{rate?: float} $payload */
         $payload = json_decode($response, true);
 
-        return $payload['rates'][$code] ?? throw new ExchangeRateException("No $code exchange rate is published for $date.");
+        return $payload['rate'] ?? throw new ExchangeRateException("The $code exchange rate for $date could not be read.");
     }
 
     // -----------------

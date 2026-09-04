@@ -137,11 +137,12 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 
 `Currency` behaves like every other family, with one difference: a rate is not a constant, so a
 conversion only means something for a given day. It converts through the exchange rates published by
-[Frankfurter](https://frankfurter.dev), which serves the European Central Bank's reference rates for
-every working day since 1999-01-04.
+[Frankfurter](https://frankfurter.dev)'s v2 API, which blends the rates of several central banks and
+carries 165 currencies.
 
-Eight currencies are registered: `UnitedStatesDollar` (the base unit), `Euro`, `BritishPound`,
-`JapaneseYen`, `SwissFranc`, `AustralianDollar`, `CanadianDollar` and `ChineseYuan`.
+Eight of them are registered: `UnitedStatesDollar` (the base unit), `Euro`, `BritishPound`,
+`JapaneseYen`, `SwissFranc`, `AustralianDollar`, `CanadianDollar` and `ChineseYuan`. Adding another of
+the 165 is [a small change](CONTRIBUTING.md#adding-a-currency).
 
 ```php
 use TimeKing\UnitConversions\Currency;
@@ -162,7 +163,7 @@ they do in the other families:
 Currency::useDate('2020-03-13');                        // anything DateTimeImmutable parses
 Currency::useDate(new DateTimeImmutable('2020-03-13')); // or a date object
 
-Currency::fromEuro(100)->toUnitedStatesDollar()->round()->value;   // 111.04, as published that day
+Currency::fromEuro(100)->toUnitedStatesDollar()->round()->value;   // 111.7, as published that day
 
 Currency::useDate(null);   // back to the latest published rates
 ```
@@ -175,8 +176,9 @@ converting at the latest rates should drop them when it wants fresher ones:
 Currency::flushRates();
 ```
 
-Rates are published once per working day, so a weekend or a holiday resolves to the working day before
-it. A day before 1999-01-04 has none, and a request that fails or answers without a rate throws.
+How far back a currency goes is its own — the feed carries a start date per code — and a day outside
+that range throws rather than quietly answering with a nearby one. A weekend is not special: the feed
+quotes it, so it does not fall back to the Friday.
 
 ## Exceptions
 

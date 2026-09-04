@@ -8,8 +8,9 @@ namespace TimeKing\UnitConversions\Tests;
  * A stream wrapper standing in for api.frankfurter.dev, registered over `https` for the length of
  * a test so the exchange rate path is covered without a request leaving the machine.
  *
- * It serves whatever is in `$rates`, but only the code the URL asks for, so a test can assert
- * that a conversion fetched the currency it was supposed to and nothing else.
+ * It serves the rate for the code named at the end of the URL's path and nothing else, so a test
+ * can assert that a conversion fetched the currency it was supposed to. A code that is not in
+ * `$rates` answers without one, which is how the unreadable-response path is reached.
  */
 final class FakeExchangeRates
 {
@@ -70,10 +71,10 @@ final class FakeExchangeRates
             return false;
         }
 
-        parse_str((string) parse_url($path, PHP_URL_QUERY), $query);
-        $code = is_string($query['symbols'] ?? null) ? $query['symbols'] : '';
+        $code = basename((string) parse_url($path, PHP_URL_PATH));
+        $rate = self::$rates[$code] ?? null;
 
-        $this->response = (string) json_encode(['rates' => array_intersect_key(self::$rates, [$code => null])]);
+        $this->response = (string) json_encode($rate === null ? [] : ['rate' => $rate]);
 
         return true;
     }
