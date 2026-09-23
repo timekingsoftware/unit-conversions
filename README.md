@@ -118,6 +118,44 @@ Mass::fromPounds(10)->toKilograms()->round()->value;   // 4.54
 Mass::fromPounds(10)->toKilograms()->round(4)->value;  // 4.5359
 ```
 
+## Comparing
+
+Any two values of the same family compare, whatever their units. As with `add()`, a plain number is
+taken to be in the unit you called the method on.
+
+```php
+use TimeKing\UnitConversions\Length;
+use TimeKing\UnitConversions\Mass;
+
+Length::fromKilometers(1)->isEqualTo(Length::fromMeters(1000));   // true
+Mass::fromPounds(50)->isGreaterThan(Mass::fromKilograms(20));      // true: 50 lb is 22.68 kg
+Mass::fromKilograms(20)->isLessThanOrEqualTo(20);                  // true
+
+// isGreaterThanOrEqualTo() and isLessThan() complete the set.
+```
+
+`compareTo()` returns -1, 0 or 1, which is what `usort()` needs to sort values in mixed units. `min()` and
+`max()` return one of the values exactly as it was passed in, still in its own unit, and the first of
+equal values wins:
+
+```php
+usort($parcels, fn (Mass $a, Mass $b) => $a->compareTo($b));
+
+Length::max(Length::fromMiles(1), Length::fromKilometers(1.5), Length::fromFeet(5000));   // Mile(1.0)
+```
+
+Floats pick up rounding in a conversion, so two values within a relative 1e-9 of each other count as
+equal, and every comparison agrees with that: nothing is ever both equal and greater. Both sides are
+compared in the family's base unit, so `$a->isGreaterThan($b)` always agrees with `$b->isLessThan($a)`.
+Two families behave in ways worth knowing:
+
+- `Temperature` compares readings, not differences, which is the opposite of `add()`: 0 °C is greater
+  than 0 °F, and `Temperature::fromCelsius(31)->isGreaterThan(30)` means warmer than 30 °C.
+- `FuelEconomy` compares economy, so using less fuel is greater: 5 l/100km is greater than 6 l/100km,
+  and equal to 20 km/l.
+
+Comparing two currencies converts them, so it needs their rates like any conversion.
+
 ## Formatting
 
 `format()` formats the value for the locale and appends the unit symbol by default. Without arguments,

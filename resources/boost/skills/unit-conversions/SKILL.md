@@ -71,6 +71,15 @@ Time::fromMinutes(90)->add(30)->value;                  // 120.0 minutes
 For `Temperature`, a `Unit` operand is a **difference, not a reading**, because the scales have an
 offset: `Temperature::fromCelsius(20)->add(new Fahrenheit(9))` is 25 °C, a 5 °C rise.
 
+**Compare with the methods, never with `->value`.** Values in different units are different
+numbers, and even the same quantity picks up float rounding in a conversion.
+`isEqualTo()`, `isGreaterThan()`, `isGreaterThanOrEqualTo()`, `isLessThan()` and
+`isLessThanOrEqualTo()` take a unit of the same family, or a bare number in the receiver's unit.
+`compareTo()` returns -1/0/1 for `usort()`, and `Length::max(...)`/`Length::min(...)` return one of
+the arguments unchanged. Values within a relative 1e-9 of each other are equal. Unlike `add()`,
+temperatures compare as readings (0 °C is greater than 0 °F). `FuelEconomy` compares economy, so
+5 l/100km is *greater* than 6 l/100km.
+
 **Imperial wins the plain name.** `Gallon`, `Quart`, `Pint` and `FluidOunce` are imperial;
 `GallonUs`, `QuartUs`, `PintUs` and `FluidOunceUs` are the US liquid ones. `Cup`, `Tablespoon` and
 `Teaspoon` are US customary, not the metric 250 / 15 / 5 ml measures. `FuelEconomy` predates the

@@ -76,6 +76,12 @@ as-is; on a concrete unit it converts into that class. See `Unit::from()`.
 `Temperature` overrides `amountInThisUnit()` so `add()`/`subtract()` treat a `Unit` operand as a
 temperature *difference* rather than an absolute reading.
 
+Comparisons (`compareTo()` and the `is*()` methods built on it, plus the static `min()`/`max()`)
+deliberately bypass `amountInThisUnit()`. They compare both sides in the family's base unit, so
+temperatures compare as readings, and `$a > $b` always agrees with `$b < $a`, even for `FuelEconomy`,
+whose km/l and l/100km run in opposite directions. Equality has a relative 1e-9 tolerance, and
+every other comparison derives from `compareTo()`, so they stay consistent with it.
+
 ## Tests
 
 Plain PHPUnit, no other test dependency. `tests/FamilyTestCase.php` declares the shared contract

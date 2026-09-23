@@ -57,6 +57,10 @@ final class UnitTest extends TestCase
             'instantiating' => [fn () => Area::from(1, Meter::class)],
             'converting to' => [fn () => Area::fromSquareMeters(1)->to(Meter::class)],
             'adding' => [fn () => Area::fromHectares(1)->add(new Meter(5))],
+            'comparing' => [fn () => Area::fromHectares(1)->isEqualTo(new Meter(5))],
+            'taking the smallest' => [fn () => Area::min(Area::fromHectares(1), new Meter(5))],
+            // Nothing to compare a single value with, so its family is checked on its own.
+            'taking the largest of one' => [fn () => Area::max(new Meter(5))],
         ];
     }
 
@@ -208,6 +212,79 @@ final class UnitTest extends TestCase
 
         $this->assertSame(Hectare::class, $difference::class);
         $this->assertSame(0.5, $difference->value);
+    }
+
+    public function test_compares_values_in_different_units(): void
+    {
+        $this->assertSame(0, Area::fromHectares(1)->compareTo(Area::fromSquareMeters(10000)));
+        $this->assertSame(-1, Area::fromHectares(1)->compareTo(Area::fromSquareKilometers(1)));
+        $this->assertSame(1, Area::fromSquareKilometers(1)->compareTo(Area::fromHectares(1)));
+    }
+
+    public function test_compares_with_a_bare_number_in_its_own_unit(): void
+    {
+        $this->assertSame(1, Area::fromHectares(2)->compareTo(1));
+        $this->assertSame(0, Area::fromHectares(2)->compareTo(2.0));
+    }
+
+    // 0.1 + 0.2 is 0.30000000000000004 as a float; a millionth of a hectare is a real difference.
+    public function test_treats_values_within_float_noise_as_equal(): void
+    {
+        $this->assertTrue(Area::fromHectares(0.1 + 0.2)->isEqualTo(Area::fromHectares(0.3)));
+        $this->assertFalse(Area::fromHectares(1)->isEqualTo(Area::fromHectares(1.000001)));
+
+        // Relative to nothing, no difference is noise.
+        $this->assertTrue(Area::fromHectares(0)->isEqualTo(0));
+        $this->assertFalse(Area::fromHectares(0)->isEqualTo(1E-300));
+    }
+
+    public function test_answers_every_ordering_question_the_way_compare_to_does(): void
+    {
+        $hectare = Area::fromHectares(1);
+        $same = Area::fromSquareMeters(10000);
+        $larger = Area::fromSquareKilometers(1);
+
+        $this->assertTrue($hectare->isEqualTo($same));
+        $this->assertFalse($hectare->isEqualTo($larger));
+
+        $this->assertTrue($larger->isGreaterThan($hectare));
+        $this->assertFalse($hectare->isGreaterThan($same));
+
+        $this->assertTrue($hectare->isGreaterThanOrEqualTo($same));
+        $this->assertFalse($hectare->isGreaterThanOrEqualTo($larger));
+
+        $this->assertTrue($hectare->isLessThan($larger));
+        $this->assertFalse($hectare->isLessThan($same));
+
+        $this->assertTrue($hectare->isLessThanOrEqualTo($same));
+        $this->assertFalse($larger->isLessThanOrEqualTo($hectare));
+    }
+
+    public function test_sorts_values_in_mixed_units_with_compare_to(): void
+    {
+        $areas = [Area::fromSquareKilometers(1), Area::fromHectares(50), Area::fromSquareMeters(5000)];
+
+        usort($areas, fn (Area $a, Area $b): int => $a->compareTo($b));
+
+        $this->assertSame(['0.5 ha' => 5000.0, '50 ha' => 50.0, '100 ha' => 1.0], [
+            '0.5 ha' => $areas[0]->value,
+            '50 ha' => $areas[1]->value,
+            '100 ha' => $areas[2]->value,
+        ]);
+    }
+
+    public function test_takes_the_largest_and_the_smallest_as_they_were_passed(): void
+    {
+        $hectare = Area::fromHectares(1);
+        $same = Area::fromSquareMeters(10000);
+        $larger = Area::fromSquareKilometers(1);
+
+        $this->assertSame($larger, Area::max($hectare, $larger, $same));
+        $this->assertSame($larger, Area::max($larger));
+
+        // The first of two equal values wins.
+        $this->assertSame($hectare, Area::min($hectare, $larger, $same));
+        $this->assertSame($same, Area::min($same, $hectare));
     }
 
     public function test_rounds_to_the_units_own_precision_by_default(): void

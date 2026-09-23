@@ -594,6 +594,17 @@ final class CurrencyTest extends FamilyTestCase
         $assertion();
     }
 
+    // Comparing converts, so it asks for rates like any conversion.
+    public function test_compares_amounts_at_their_rates(): void
+    {
+        Currency::fake(['EUR' => 0.9, 'GBP' => 0.8]);
+
+        $this->assertTrue(Currency::fromEuro(9)->isEqualTo(Currency::fromUnitedStatesDollar(10)));
+        $this->assertTrue(Currency::fromBritishPound(9)->isGreaterThan(Currency::fromEuro(9)));
+
+        Currency::assertFetched('GBP', '2020-03-13');
+    }
+
     // Without a fake nothing is recorded, so an assertion would pass or fail for the wrong reason.
     public function test_refuses_to_assert_without_a_fake(): void
     {
