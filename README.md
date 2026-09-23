@@ -139,11 +139,12 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 `Currency` behaves like every other family, with one difference: a rate is not a constant, so a
 conversion only means something for a given day. It converts through the exchange rates published by
 [Frankfurter](https://frankfurter.dev)'s v2 API, which blends the rates of several central banks and
-carries 165 currencies.
+carries more than 160 currencies.
 
-Eight of them are registered: `UnitedStatesDollar` (the base unit), `Euro`, `BritishPound`,
-`JapaneseYen`, `SwissFranc`, `AustralianDollar`, `CanadianDollar` and `ChineseYuan`. Adding another of
-the 165 is [a small change](CONTRIBUTING.md#adding-a-currency).
+Thirty-one of them are registered, with `UnitedStatesDollar` as the base unit: the euro, the 29
+currencies the European Central Bank publishes a daily euro reference rate for, and the new Taiwan
+dollar. [`docs/units.md`](docs/units.md#currency) lists them, with how far back each one's rates go.
+Adding another is [a small change](CONTRIBUTING.md#adding-a-currency).
 
 ```php
 use TimeKing\UnitConversions\Currency;
@@ -154,7 +155,7 @@ Currency::from(100, 'eur')->to('jpy');             // JapaneseYen, converted thr
 
 Units are identified by their ISO 4217 code (`'eur'`) or their name, singular or plural (`'euro'`,
 `'euros'`, `'united_states_dollars'`). The code doubles as the symbol, so `format()` gives
-`"100.00 AUD"` rather than a `$` that could be read as any of three other dollars here.
+`"100.00 AUD"` rather than a `$` that could be read as any of six other dollars here.
 
 `useDate()` pins conversions to the rates published for a particular day, and `withDate()` pins one
 for the length of a callback only. Apart from them and the flush methods below, the value objects,
@@ -189,9 +190,12 @@ Event::listen(\Laravel\Octane\Events\RequestReceived::class, fn () => Currency::
 Queue::before(fn () => Currency::flushState());
 ```
 
-How far back a currency goes is its own — the feed carries a start date per code — and a day outside
-that range throws rather than quietly answering with a nearby one. A weekend is not special: the feed
-quotes it, so it does not fall back to the Friday.
+How far back a currency goes is its own — the feed carries a start date per code — and a day before
+it throws. So does any other day the feed has no rate of its own for, rather than borrowing an earlier
+day's. That includes today until its rates are published, so leave the day unpinned to convert at the
+latest rates. Every registered currency is quoted on weekends and holidays from 2015 on, but many
+were not before then, so an older weekend or holiday may throw where the working day before it would
+not.
 
 ## Exceptions
 
@@ -220,9 +224,11 @@ quotes it, so it does not fall back to the Friday.
 - `Currency` units are named after the currency rather than its code — `UnitedStatesDollar`, not `Usd`
   — which keeps them consistent with the rest of the package, and codes would not extend to the rest
   of the feed anyway, since `Try` cannot be a class name in PHP. They accept both the singular and the
-  plural name, except where English has no separate plural: `'japanese_yen'` and `'chinese_yuan'` stay
-  as they are, like `'horsepower'` and `'hertz'`. A currency declares no factor at all — the family
-  holds the conversion, because a rate is fetched rather than defined.
+  plural name, using the plural English borrows along with the word where it has one (`'swedish_kronor'`,
+  `'romanian_lei'`, `'brazilian_reais'`). Where English has no separate plural, the singular stands
+  alone: `'japanese_yen'`, `'south_korean_won'` and `'south_african_rand'` stay as they are, like
+  `'horsepower'` and `'hertz'`. A currency declares no factor at all — the family holds the
+  conversion, because a rate is fetched rather than defined.
 - Money is held in the same `float` as every other value, so `Currency` is for display-grade
   conversion. Amounts that have to balance belong in a minor-unit integer type, not here.
 

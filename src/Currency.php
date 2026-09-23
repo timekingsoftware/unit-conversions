@@ -7,12 +7,35 @@ namespace TimeKing\UnitConversions;
 use DateTimeImmutable;
 use DateTimeInterface;
 use TimeKing\UnitConversions\Currency\AustralianDollar;
+use TimeKing\UnitConversions\Currency\BrazilianReal;
 use TimeKing\UnitConversions\Currency\BritishPound;
 use TimeKing\UnitConversions\Currency\CanadianDollar;
 use TimeKing\UnitConversions\Currency\ChineseYuan;
+use TimeKing\UnitConversions\Currency\CzechKoruna;
+use TimeKing\UnitConversions\Currency\DanishKrone;
 use TimeKing\UnitConversions\Currency\Euro;
+use TimeKing\UnitConversions\Currency\HongKongDollar;
+use TimeKing\UnitConversions\Currency\HungarianForint;
+use TimeKing\UnitConversions\Currency\IcelandicKrona;
+use TimeKing\UnitConversions\Currency\IndianRupee;
+use TimeKing\UnitConversions\Currency\IndonesianRupiah;
+use TimeKing\UnitConversions\Currency\IsraeliNewShekel;
 use TimeKing\UnitConversions\Currency\JapaneseYen;
+use TimeKing\UnitConversions\Currency\MalaysianRinggit;
+use TimeKing\UnitConversions\Currency\MexicanPeso;
+use TimeKing\UnitConversions\Currency\NewTaiwanDollar;
+use TimeKing\UnitConversions\Currency\NewZealandDollar;
+use TimeKing\UnitConversions\Currency\NorwegianKrone;
+use TimeKing\UnitConversions\Currency\PhilippinePeso;
+use TimeKing\UnitConversions\Currency\PolishZloty;
+use TimeKing\UnitConversions\Currency\RomanianLeu;
+use TimeKing\UnitConversions\Currency\SingaporeDollar;
+use TimeKing\UnitConversions\Currency\SouthAfricanRand;
+use TimeKing\UnitConversions\Currency\SouthKoreanWon;
+use TimeKing\UnitConversions\Currency\SwedishKrona;
 use TimeKing\UnitConversions\Currency\SwissFranc;
+use TimeKing\UnitConversions\Currency\ThaiBaht;
+use TimeKing\UnitConversions\Currency\TurkishLira;
 use TimeKing\UnitConversions\Currency\UnitedStatesDollar;
 use TimeKing\UnitConversions\Exceptions\ExchangeRateException;
 
@@ -29,31 +52,113 @@ use TimeKing\UnitConversions\Exceptions\ExchangeRateException;
  * @method static UnitedStatesDollar fromUnitedStatesDollars(float|int $value)
  * @method static AustralianDollar fromAustralianDollar(float|int $value)
  * @method static AustralianDollar fromAustralianDollars(float|int $value)
+ * @method static BrazilianReal fromBrazilianReal(float|int $value)
+ * @method static BrazilianReal fromBrazilianReais(float|int $value)
  * @method static CanadianDollar fromCanadianDollar(float|int $value)
  * @method static CanadianDollar fromCanadianDollars(float|int $value)
  * @method static SwissFranc fromSwissFranc(float|int $value)
  * @method static SwissFranc fromSwissFrancs(float|int $value)
  * @method static ChineseYuan fromChineseYuan(float|int $value)
+ * @method static CzechKoruna fromCzechKoruna(float|int $value)
+ * @method static CzechKoruna fromCzechKorunas(float|int $value)
+ * @method static DanishKrone fromDanishKrone(float|int $value)
+ * @method static DanishKrone fromDanishKroner(float|int $value)
  * @method static Euro fromEuro(float|int $value)
  * @method static Euro fromEuros(float|int $value)
  * @method static BritishPound fromBritishPound(float|int $value)
  * @method static BritishPound fromBritishPounds(float|int $value)
+ * @method static HongKongDollar fromHongKongDollar(float|int $value)
+ * @method static HongKongDollar fromHongKongDollars(float|int $value)
+ * @method static HungarianForint fromHungarianForint(float|int $value)
+ * @method static HungarianForint fromHungarianForints(float|int $value)
+ * @method static IndonesianRupiah fromIndonesianRupiah(float|int $value)
+ * @method static IsraeliNewShekel fromIsraeliNewShekel(float|int $value)
+ * @method static IsraeliNewShekel fromIsraeliNewShekels(float|int $value)
+ * @method static IndianRupee fromIndianRupee(float|int $value)
+ * @method static IndianRupee fromIndianRupees(float|int $value)
+ * @method static IcelandicKrona fromIcelandicKrona(float|int $value)
+ * @method static IcelandicKrona fromIcelandicKronur(float|int $value)
  * @method static JapaneseYen fromJapaneseYen(float|int $value)
+ * @method static SouthKoreanWon fromSouthKoreanWon(float|int $value)
+ * @method static MexicanPeso fromMexicanPeso(float|int $value)
+ * @method static MexicanPeso fromMexicanPesos(float|int $value)
+ * @method static MalaysianRinggit fromMalaysianRinggit(float|int $value)
+ * @method static NorwegianKrone fromNorwegianKrone(float|int $value)
+ * @method static NorwegianKrone fromNorwegianKroner(float|int $value)
+ * @method static NewZealandDollar fromNewZealandDollar(float|int $value)
+ * @method static NewZealandDollar fromNewZealandDollars(float|int $value)
+ * @method static PhilippinePeso fromPhilippinePeso(float|int $value)
+ * @method static PhilippinePeso fromPhilippinePesos(float|int $value)
+ * @method static PolishZloty fromPolishZloty(float|int $value)
+ * @method static PolishZloty fromPolishZlotys(float|int $value)
+ * @method static RomanianLeu fromRomanianLeu(float|int $value)
+ * @method static RomanianLeu fromRomanianLei(float|int $value)
+ * @method static SwedishKrona fromSwedishKrona(float|int $value)
+ * @method static SwedishKrona fromSwedishKronor(float|int $value)
+ * @method static SingaporeDollar fromSingaporeDollar(float|int $value)
+ * @method static SingaporeDollar fromSingaporeDollars(float|int $value)
+ * @method static ThaiBaht fromThaiBaht(float|int $value)
+ * @method static TurkishLira fromTurkishLira(float|int $value)
+ * @method static TurkishLira fromTurkishLiras(float|int $value)
+ * @method static NewTaiwanDollar fromNewTaiwanDollar(float|int $value)
+ * @method static NewTaiwanDollar fromNewTaiwanDollars(float|int $value)
+ * @method static SouthAfricanRand fromSouthAfricanRand(float|int $value)
  * @method Currency to(string $unit)
  * @method UnitedStatesDollar toUnitedStatesDollar()
  * @method UnitedStatesDollar toUnitedStatesDollars()
  * @method AustralianDollar toAustralianDollar()
  * @method AustralianDollar toAustralianDollars()
+ * @method BrazilianReal toBrazilianReal()
+ * @method BrazilianReal toBrazilianReais()
  * @method CanadianDollar toCanadianDollar()
  * @method CanadianDollar toCanadianDollars()
  * @method SwissFranc toSwissFranc()
  * @method SwissFranc toSwissFrancs()
  * @method ChineseYuan toChineseYuan()
+ * @method CzechKoruna toCzechKoruna()
+ * @method CzechKoruna toCzechKorunas()
+ * @method DanishKrone toDanishKrone()
+ * @method DanishKrone toDanishKroner()
  * @method Euro toEuro()
  * @method Euro toEuros()
  * @method BritishPound toBritishPound()
  * @method BritishPound toBritishPounds()
+ * @method HongKongDollar toHongKongDollar()
+ * @method HongKongDollar toHongKongDollars()
+ * @method HungarianForint toHungarianForint()
+ * @method HungarianForint toHungarianForints()
+ * @method IndonesianRupiah toIndonesianRupiah()
+ * @method IsraeliNewShekel toIsraeliNewShekel()
+ * @method IsraeliNewShekel toIsraeliNewShekels()
+ * @method IndianRupee toIndianRupee()
+ * @method IndianRupee toIndianRupees()
+ * @method IcelandicKrona toIcelandicKrona()
+ * @method IcelandicKrona toIcelandicKronur()
  * @method JapaneseYen toJapaneseYen()
+ * @method SouthKoreanWon toSouthKoreanWon()
+ * @method MexicanPeso toMexicanPeso()
+ * @method MexicanPeso toMexicanPesos()
+ * @method MalaysianRinggit toMalaysianRinggit()
+ * @method NorwegianKrone toNorwegianKrone()
+ * @method NorwegianKrone toNorwegianKroner()
+ * @method NewZealandDollar toNewZealandDollar()
+ * @method NewZealandDollar toNewZealandDollars()
+ * @method PhilippinePeso toPhilippinePeso()
+ * @method PhilippinePeso toPhilippinePesos()
+ * @method PolishZloty toPolishZloty()
+ * @method PolishZloty toPolishZlotys()
+ * @method RomanianLeu toRomanianLeu()
+ * @method RomanianLeu toRomanianLei()
+ * @method SwedishKrona toSwedishKrona()
+ * @method SwedishKrona toSwedishKronor()
+ * @method SingaporeDollar toSingaporeDollar()
+ * @method SingaporeDollar toSingaporeDollars()
+ * @method ThaiBaht toThaiBaht()
+ * @method TurkishLira toTurkishLira()
+ * @method TurkishLira toTurkishLiras()
+ * @method NewTaiwanDollar toNewTaiwanDollar()
+ * @method NewTaiwanDollar toNewTaiwanDollars()
+ * @method SouthAfricanRand toSouthAfricanRand()
  */
 abstract class Currency extends Unit
 {
@@ -85,8 +190,9 @@ abstract class Currency extends Unit
      * Pins conversions to the rates published for a given day.
      *
      * How far back a currency goes is its own — `/v2/currencies` carries a start date per code — and
-     * a day outside that range throws rather than falling back to a nearby one. Passing null goes
-     * back to the latest published rates.
+     * a day before that throws. So does any other day the feed has no rate of its own for, such as
+     * one not yet published, rather than borrowing an earlier day's. Passing null goes back to the
+     * latest published rates.
      *
      * The day stays pinned for the rest of the process, so code running under Octane or a queue
      * worker should prefer `withDate()`.
@@ -170,12 +276,13 @@ abstract class Currency extends Unit
     /**
      * Fetches the single pair being converted, quoted against the family's own base unit.
      *
-     * An unpublished day and an unknown currency both answer with an error status rather than an
-     * empty rate, so a failed request covers them too.
+     * An unknown currency and a day before its history starts answer with an error status, so a
+     * failed request covers them. A day with no rate of its own answers with the most recent earlier
+     * one instead, which is refused rather than passed off as that day's.
      *
      * @param  string  $date  The day to fetch for, or `latest` for the most recent publication.
      *
-     * @throws ExchangeRateException If the rate cannot be fetched or read.
+     * @throws ExchangeRateException If the rate cannot be fetched or read, or is for another day.
      */
     private static function fetchRate(string $date, string $code): float
     {
@@ -191,9 +298,14 @@ abstract class Currency extends Unit
 
         $payload = json_decode($response, true);
         $rate = is_array($payload) ? ($payload['rate'] ?? null) : null;
+        $day = is_array($payload) ? ($payload['date'] ?? null) : null;
 
         if ((is_float($rate) === false && is_int($rate) === false) || $rate <= 0) {
             throw new ExchangeRateException("The $code exchange rate for $date could not be read.");
+        }
+
+        if ($date !== 'latest' && $day !== $date) {
+            throw new ExchangeRateException("No $code exchange rate was published for $date.");
         }
 
         return $rate;
@@ -206,12 +318,35 @@ abstract class Currency extends Unit
         return match ($identifier) {
             'usd', 'united_states_dollar', 'united_states_dollars' => UnitedStatesDollar::class,
             'aud', 'australian_dollar', 'australian_dollars' => AustralianDollar::class,
+            'brl', 'brazilian_real', 'brazilian_reais' => BrazilianReal::class,
             'cad', 'canadian_dollar', 'canadian_dollars' => CanadianDollar::class,
             'chf', 'swiss_franc', 'swiss_francs' => SwissFranc::class,
             'cny', 'chinese_yuan' => ChineseYuan::class,
+            'czk', 'czech_koruna', 'czech_korunas' => CzechKoruna::class,
+            'dkk', 'danish_krone', 'danish_kroner' => DanishKrone::class,
             'eur', 'euro', 'euros' => Euro::class,
             'gbp', 'british_pound', 'british_pounds' => BritishPound::class,
+            'hkd', 'hong_kong_dollar', 'hong_kong_dollars' => HongKongDollar::class,
+            'huf', 'hungarian_forint', 'hungarian_forints' => HungarianForint::class,
+            'idr', 'indonesian_rupiah' => IndonesianRupiah::class,
+            'ils', 'israeli_new_shekel', 'israeli_new_shekels' => IsraeliNewShekel::class,
+            'inr', 'indian_rupee', 'indian_rupees' => IndianRupee::class,
+            'isk', 'icelandic_krona', 'icelandic_kronur' => IcelandicKrona::class,
             'jpy', 'japanese_yen' => JapaneseYen::class,
+            'krw', 'south_korean_won' => SouthKoreanWon::class,
+            'mxn', 'mexican_peso', 'mexican_pesos' => MexicanPeso::class,
+            'myr', 'malaysian_ringgit' => MalaysianRinggit::class,
+            'nok', 'norwegian_krone', 'norwegian_kroner' => NorwegianKrone::class,
+            'nzd', 'new_zealand_dollar', 'new_zealand_dollars' => NewZealandDollar::class,
+            'php', 'philippine_peso', 'philippine_pesos' => PhilippinePeso::class,
+            'pln', 'polish_zloty', 'polish_zlotys' => PolishZloty::class,
+            'ron', 'romanian_leu', 'romanian_lei' => RomanianLeu::class,
+            'sek', 'swedish_krona', 'swedish_kronor' => SwedishKrona::class,
+            'sgd', 'singapore_dollar', 'singapore_dollars' => SingaporeDollar::class,
+            'thb', 'thai_baht' => ThaiBaht::class,
+            'try', 'turkish_lira', 'turkish_liras' => TurkishLira::class,
+            'twd', 'new_taiwan_dollar', 'new_taiwan_dollars' => NewTaiwanDollar::class,
+            'zar', 'south_african_rand' => SouthAfricanRand::class,
             default => null,
         };
     }

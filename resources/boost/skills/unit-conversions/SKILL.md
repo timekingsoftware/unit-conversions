@@ -86,10 +86,11 @@ point of display, never in an intermediate step.
 
 **`Currency` fetches its rates.** It is the only family that reaches the network: the first
 conversion of a currency requests its rate from api.frankfurter.dev over HTTPS, and the rate is
-then held for the life of the process. Eight currencies are registered — `UnitedStatesDollar`
-(the base unit), `Euro`, `BritishPound`, `JapaneseYen`, `SwissFranc`, `AustralianDollar`,
-`CanadianDollar`, `ChineseYuan` — named after the currency rather than its code, and identified
-by the ISO 4217 code (`'eur'`) or the name in either number (`'euro'`, `'euros'`). Yen and yuan
+then held for the life of the process. Thirty-one currencies are registered, with
+`UnitedStatesDollar` as the base unit: the euro, the 29 currencies with an ECB euro reference rate,
+and the new Taiwan dollar. `docs/units.md` lists them. They are named after the currency rather than
+its code (`SwedishKrona`, not `Sek`), and identified by the ISO 4217 code (`'sek'`) or the name in
+either number (`'swedish_krona'`, `'swedish_kronor'`). Yen, yuan, won, baht, rand, ringgit and rupiah
 have no separate plural. A failed request or a day with no published rate throws
 `Exceptions\ExchangeRateException`.
 
@@ -105,9 +106,13 @@ Currency::flushState();                           // both: back to latest, nothi
 That state is static, so under Octane or a queue worker it outlives the request or job. Prefer
 `withDate()` to `useDate()` there, and call `Currency::flushState()` as each request or job starts.
 
-Rates come from api.frankfurter.dev's v2 API, which blends several central banks and carries 165
-currencies. How far back each one goes differs, and a day outside its range throws rather than
-answering with a nearby one. Never quote a `Currency` conversion as a real-time or dealable rate,
+Rates come from api.frankfurter.dev's v2 API, which blends several central banks and carries more
+than 160 currencies. How far back each one goes differs — the Rates since column in `docs/units.md` —
+and a day before that throws. So does a day with no rate of its own: today until its rates are
+published (leave the day unpinned for the latest rates instead), and many weekends and holidays
+before 2015. Before 1981 for `IcelandicKrona`, 1995 for
+`PolishZloty` and mid-2005 for `RomanianLeu`, the feed quotes the currency those replaced, so never
+pin a day that early for them. Never quote a `Currency` conversion as a real-time or dealable rate,
 and never use it for amounts that have to balance — the value is the same `float` as everywhere
 else in the package.
 

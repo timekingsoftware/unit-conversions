@@ -90,7 +90,8 @@ only cover what is specific to them.
 
 `tests/FakeExchangeRates.php` is a stream wrapper registered over `https` for the length of a
 `CurrencyTest` case, which is how the fetch path reaches 100% without a request leaving the machine.
-It records the URLs asked for and serves only the code the query names. Two things to know: PHPUnit
+It records the URLs asked for and serves only the code the query names, for the day it asks unless
+`$answersFor` stands in for the feed's fallback to an earlier one. Two things to know: PHPUnit
 reports a warning even when the call suppresses it, so the failed-request test has to swap the error
 handler out; and `NumberFormatter` rounds half to even, so never assert a formatted tie.
 

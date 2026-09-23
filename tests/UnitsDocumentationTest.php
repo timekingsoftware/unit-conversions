@@ -78,7 +78,8 @@ final class UnitsDocumentationTest extends TestCase
 
         foreach ($sections as [, $name, $section]) {
             preg_match('/^Base unit: `(\w+)`/m', $section, $base);
-            preg_match_all('/^\| `(\w+)` \| ([^|]*) \| ([^|]*) \| `([^`]*)` \|$/m', $section, $rows, PREG_SET_ORDER);
+            // A family may add columns of its own after the symbol, as `Currency` does.
+            preg_match_all('/^\| `(\w+)` \| ([^|]*) \| ([^|]*) \| `([^`]*)` \|(?: [^|]* \|)*$/m', $section, $rows, PREG_SET_ORDER);
 
             $units = [];
 
