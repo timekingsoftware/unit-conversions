@@ -157,6 +157,24 @@ it('throws when the response carries no rate', function () {
         ->toThrow(ExchangeRateException::class, 'The EUR exchange rate for 2020-03-13 could not be read.');
 });
 
+it('throws when the response carries an unusable rate', function (mixed $rate) {
+    FakeExchangeRates::$rates = ['EUR' => $rate];
+
+    expect(fn () => Currency::fromEuro(10)->toUnitedStatesDollar())
+        ->toThrow(ExchangeRateException::class, 'The EUR exchange rate for 2020-03-13 could not be read.');
+})->with([
+    'zero' => [0],
+    'negative' => [-0.89526],
+    'numeric string' => ['0.89526'],
+]);
+
+// JSON has no separate float type, so a whole-number rate can arrive as an integer.
+it('accepts a rate served as a whole number', function () {
+    FakeExchangeRates::$rates = ['JPY' => 105];
+
+    expect(Currency::fromUnitedStatesDollar(1)->toJapaneseYen()->value)->toBe(105.0);
+});
+
 // The ISO code doubles as the symbol, so a formatted amount cannot be read as the wrong dollar.
 it('formats an amount with its currency code', function () {
     expect(Currency::fromEuro(1234.5)->format(locale: 'en'))->toBe('1,234.50 EUR');

@@ -15,9 +15,9 @@ namespace TimeKing\UnitConversions\Tests;
 final class FakeExchangeRates
 {
     /**
-     * The rates available to serve, by currency code.
+     * The rates available to serve, by currency code. Served as given, so a test can hand out a malformed one.
      *
-     * @var array<string, float>
+     * @var array<string, mixed>
      */
     public static array $rates = [];
 

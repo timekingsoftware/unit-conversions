@@ -151,10 +151,14 @@ abstract class Currency extends Unit
             throw new ExchangeRateException("Could not fetch the $code exchange rate for $date.");
         }
 
-        /** @var array{rate?: float} $payload */
         $payload = json_decode($response, true);
+        $rate = is_array($payload) ? ($payload['rate'] ?? null) : null;
 
-        return $payload['rate'] ?? throw new ExchangeRateException("The $code exchange rate for $date could not be read.");
+        if ((is_float($rate) === false && is_int($rate) === false) || $rate <= 0) {
+            throw new ExchangeRateException("The $code exchange rate for $date could not be read.");
+        }
+
+        return $rate;
     }
 
     // -----------------
