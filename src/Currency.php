@@ -88,6 +88,9 @@ abstract class Currency extends Unit
      * a day outside that range throws rather than falling back to a nearby one. Passing null goes
      * back to the latest published rates.
      *
+     * The day stays pinned for the rest of the process, so code running under Octane or a queue
+     * worker should prefer `withDate()`.
+     *
      * @param  DateTimeInterface|string|null  $date  The day to convert for, as a date object or anything DateTimeImmutable parses.
      */
     public static function useDate(DateTimeInterface|string|null $date): void
@@ -96,11 +99,46 @@ abstract class Currency extends Unit
     }
 
     /**
+     * Pins conversions to a given day for the length of the callback, then puts back whatever was
+     * pinned before, even when the callback throws.
+     *
+     * @template T
+     *
+     * @param  DateTimeInterface|string|null  $date  The day to convert for, as a date object or anything DateTimeImmutable parses.
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withDate(DateTimeInterface|string|null $date, callable $callback): mixed
+    {
+        $previous = self::$date;
+
+        self::useDate($date);
+
+        try {
+            return $callback();
+        } finally {
+            self::$date = $previous;
+        }
+    }
+
+    /**
      * Forgets every rate fetched so far, so the next conversion fetches again.
      */
     public static function flushRates(): void
     {
         self::$rates = [];
+    }
+
+    /**
+     * Puts the family back the way a fresh process has it: the latest rates, none fetched yet.
+     *
+     * A long-running process such as Octane or a queue worker should call this as each request or
+     * job starts, so a pinned day does not carry over and the latest rates do not go stale.
+     */
+    public static function flushState(): void
+    {
+        self::useDate(null);
+        self::flushRates();
     }
 
     // -----------------
@@ -151,10 +189,14 @@ abstract class Currency extends Unit
             throw new ExchangeRateException("Could not fetch the $code exchange rate for $date.");
         }
 
-        /** @var array{rate?: float} $payload */
         $payload = json_decode($response, true);
+        $rate = is_array($payload) ? ($payload['rate'] ?? null) : null;
 
-        return $payload['rate'] ?? throw new ExchangeRateException("The $code exchange rate for $date could not be read.");
+        if ((is_float($rate) === false && is_int($rate) === false) || $rate <= 0) {
+            throw new ExchangeRateException("The $code exchange rate for $date could not be read.");
+        }
+
+        return $rate;
     }
 
     // -----------------

@@ -50,7 +50,9 @@ Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base uni
 `Currency` implements them on the *family* instead of per unit, because the factor is an exchange rate
 fetched from api.frankfurter.dev's v2 API (`/v2/rate/USD/{code}`, optional `?date=`) at conversion
 time — note v1 exists and carries only the 30 ECB currencies. Its units declare only their ISO code as
-`$symbol`, and `Currency::useDate()` plus a process-lifetime rate cache are the whole of its extra API.
+`$symbol`, and `useDate()`/`withDate()`, `flushRates()`/`flushState()` and a process-lifetime rate cache
+are the whole of its extra API. That state is static, so it outlives a request under Octane: anything
+added to it must be reset by `flushState()`.
 Any signature there must stay `float|int`, or `Concerns\BaseUnit` stops being compatible with it.
 
 A family carries three things that must stay consistent with each other:

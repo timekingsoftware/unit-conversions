@@ -82,6 +82,13 @@ it('formats the value without its symbol')
     ->expect(fn () => Area::fromHectares(10)->format(symbol: false, precision: 0, locale: 'en'))
     ->toBe('10');
 
+// French groups digits with a narrow no-break space, which appending the symbol must leave alone.
+it('keeps the spacing the locale groups digits with', function () {
+    $number = Area::fromSquareMeters(1234.5)->format(symbol: false, locale: 'fr');
+
+    expect(Area::fromSquareMeters(1234.5)->format(locale: 'fr'))->toBe($number.' m2');
+});
+
 it('follows the locale laravel is set to')
     ->expect(fn () => Number::withLocale('nl', fn () => Area::fromSquareMeters(1234.5)->format()))
     ->toBe('1.234,50 m2');

@@ -155,9 +155,9 @@ Units are identified by their ISO 4217 code (`'eur'`) or their name, singular or
 `'euros'`, `'united_states_dollars'`). The code doubles as the symbol, so `format()` gives
 `"100.00 AUD"` rather than a `$` that could be read as any of three other dollars here.
 
-`useDate()` pins conversions to the rates published for a particular day. It is the only addition to
-the API — the value objects, `to()`, `from()`, the magic methods and arithmetic all behave exactly as
-they do in the other families:
+`useDate()` pins conversions to the rates published for a particular day, and `withDate()` pins one
+for the length of a callback only. Apart from them and the flush methods below, the value objects,
+`to()`, `from()`, the magic methods and arithmetic all behave exactly as they do in the other families:
 
 ```php
 Currency::useDate('2020-03-13');                        // anything DateTimeImmutable parses
@@ -166,14 +166,26 @@ Currency::useDate(new DateTimeImmutable('2020-03-13')); // or a date object
 Currency::fromEuro(100)->toUnitedStatesDollar()->round()->value;   // 111.7, as published that day
 
 Currency::useDate(null);   // back to the latest published rates
+
+// Pinned inside the callback only; whatever was pinned before comes back, even if it throws.
+Currency::withDate('2020-03-13', fn () => Currency::fromEuro(100)->toUnitedStatesDollar());
 ```
 
 Rates are fetched over HTTPS the first time a currency is converted — one request per currency, asking
-only for the one being converted — and then kept for the life of the process. A long-running worker
-converting at the latest rates should drop them when it wants fresher ones:
+only for the one being converted — and then kept for the life of the process:
 
 ```php
-Currency::flushRates();
+Currency::flushRates();   // forget the rates fetched so far
+Currency::flushState();   // that, and back to the latest rates: the family as a fresh process has it
+```
+
+A long-running process such as Octane or a queue worker keeps this state from one request to the next,
+so a day pinned with `useDate()` carries over, and the latest rates go stale. `withDate()` never leaves
+a day behind; for the rest, flush the state as each request or job starts, in a service provider:
+
+```php
+Event::listen(\Laravel\Octane\Events\RequestReceived::class, fn () => Currency::flushState());
+Queue::before(fn () => Currency::flushState());
 ```
 
 How far back a currency goes is its own — the feed carries a start date per code — and a day outside
