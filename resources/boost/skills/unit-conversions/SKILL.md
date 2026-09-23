@@ -96,8 +96,13 @@ have no separate plural. A failed request or a day with no published rate throws
 Currency::fromEuro(100)->toUnitedStatesDollar();  // at the latest published rates
 Currency::useDate('2020-03-13');                  // pin every conversion to one day
 Currency::useDate(null);                          // back to the latest
+Currency::withDate('2020-03-13', fn () => ...);   // pin a day for one callback only
 Currency::flushRates();                           // drop what has been fetched
+Currency::flushState();                           // both: back to latest, nothing fetched
 ```
+
+That state is static, so under Octane or a queue worker it outlives the request or job. Prefer
+`withDate()` to `useDate()` there, and call `Currency::flushState()` as each request or job starts.
 
 Rates come from api.frankfurter.dev's v2 API, which blends several central banks and carries 165
 currencies. How far back each one goes differs, and a day outside its range throws rather than

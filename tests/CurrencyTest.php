@@ -36,15 +36,14 @@ beforeEach(function () use ($rates) {
     FakeExchangeRates::$rates = $rates;
     FakeExchangeRates::register();
 
-    Currency::flushRates();
+    Currency::flushState();
     Currency::useDate('2020-03-13');
 });
 
 afterEach(function () {
     FakeExchangeRates::restore();
 
-    Currency::flushRates();
-    Currency::useDate(null);
+    Currency::flushState();
 });
 
 familyContract(
@@ -133,6 +132,40 @@ it('accepts a date object as well as a string', function () {
     Currency::fromEuro(10)->toUnitedStatesDollar();
 
     expect(FakeExchangeRates::$requests)->toBe(['https://api.frankfurter.dev/v2/rate/USD/EUR?date=2020-03-13']);
+});
+
+it('pins a day only for the length of a callback', function () use ($rates) {
+    $dollars = Currency::withDate('2021-01-04', fn () => Currency::fromEuro(10)->toUnitedStatesDollar());
+    Currency::fromEuro(10)->toUnitedStatesDollar();
+
+    expectUnitValue($dollars->value, 10 / $rates['EUR'], 1E-9);
+    expect(FakeExchangeRates::$requests)->toBe([
+        'https://api.frankfurter.dev/v2/rate/USD/EUR?date=2021-01-04',
+        'https://api.frankfurter.dev/v2/rate/USD/EUR?date=2020-03-13',
+    ]);
+});
+
+it('puts the previous day back when the callback throws', function () {
+    expect(fn () => Currency::withDate('2021-01-04', fn () => throw new RuntimeException))->toThrow(RuntimeException::class);
+
+    Currency::fromEuro(10)->toUnitedStatesDollar();
+
+    expect(FakeExchangeRates::$requests)->toBe(['https://api.frankfurter.dev/v2/rate/USD/EUR?date=2020-03-13']);
+});
+
+// Flushed twice, because going back to the latest rates alone would refetch under a new key anyway.
+it('forgets the pinned day and the fetched rates when the state is flushed', function () {
+    Currency::fromEuro(10)->toUnitedStatesDollar();
+    Currency::flushState();
+    Currency::fromEuro(10)->toUnitedStatesDollar();
+    Currency::flushState();
+    Currency::fromEuro(10)->toUnitedStatesDollar();
+
+    expect(FakeExchangeRates::$requests)->toBe([
+        'https://api.frankfurter.dev/v2/rate/USD/EUR?date=2020-03-13',
+        'https://api.frankfurter.dev/v2/rate/USD/EUR',
+        'https://api.frankfurter.dev/v2/rate/USD/EUR',
+    ]);
 });
 
 it('throws when the rate cannot be fetched', function () {
