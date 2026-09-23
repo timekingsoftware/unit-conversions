@@ -16,7 +16,7 @@ a test holds it to `src/`.
 composer install
 composer check     # lint + pint + stan + test
 composer test      # phpunit
-composer coverage  # phpunit --coverage-text, needs a coverage driver
+composer coverage  # phpunit with coverage, failing below 100% of src/; needs a coverage driver
 composer stan      # phpstan, level 10, over src/ and tests/
 composer pint      # applies formatting (CI runs pint --test, so run this before pushing)
 
@@ -83,7 +83,9 @@ subclass that sets `$family`, `$baseUnit` and optionally `$tolerance`, implement
 `identifiers()`/`conversions()` providers, and adds whatever tests are specific to it.
 
 CI enforces **100% line coverage** of `src/`: every new code path needs a test, and unreachable
-defensive branches are not acceptable — delete them instead.
+defensive branches are not acceptable — delete them instead. PHPUnit cannot require a minimum itself,
+so `composer coverage` (which CI runs) writes a Clover report and `tests/require-full-coverage.php`
+fails the run unless every line is covered.
 `tests/UnitTest.php` is where the shared `Unit` behavior lives (magic methods, `add`/`subtract`,
 `round`, `format`, the exception paths). It uses `Area` as an arbitrary concrete family; family tests
 only cover what is specific to them.
@@ -91,9 +93,10 @@ only cover what is specific to them.
 `tests/FakeExchangeRates.php` is a stream wrapper registered over `https` for the length of a
 `CurrencyTest` case, which is how the fetch path reaches 100% without a request leaving the machine.
 It records the URLs asked for and serves only the code the query names, for the day it asks unless
-`$answersFor` stands in for the feed's fallback to an earlier one. Two things to know: PHPUnit
-reports a warning even when the call suppresses it, so the failed-request test has to swap the error
-handler out; and `NumberFormatter` rounds half to even, so never assert a formatted tie.
+`$answersFor` stands in for the feed's fallback to an earlier one. The fetch catches PHP's warnings
+with a handler of its own for the length of the call, which is how the first one ends up in the
+exception message and why PHPUnit never sees them. `format()` sets intl to round half up, so it
+agrees with `round()` on a tie; intl's own default is half to even.
 
 Two PHPUnit traps: data providers are `public static`, so anything a row derives from — the rates in
 `CurrencyTest`, the gallons in `VolumeTest` — has to be a class constant rather than a property; and

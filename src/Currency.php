@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TimeKing\UnitConversions;
 
+use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeInterface;
 use TimeKing\UnitConversions\Currency\AustralianDollar;
@@ -198,6 +199,8 @@ abstract class Currency extends Unit
      * worker should prefer `withDate()`.
      *
      * @param  DateTimeInterface|string|null  $date  The day to convert for, as a date object or anything DateTimeImmutable parses.
+     *
+     * @throws DateMalformedStringException If the day is a string DateTimeImmutable cannot parse.
      */
     public static function useDate(DateTimeInterface|string|null $date): void
     {
@@ -287,13 +290,26 @@ abstract class Currency extends Unit
     private static function fetchRate(string $date, string $code): float
     {
         $url = self::ENDPOINT."/rate/USD/$code".($date === 'latest' ? '' : "?date=$date");
+        $subject = $date === 'latest' ? "the latest $code exchange rate" : "the $code exchange rate for $date";
+        $reason = '';
 
-        $response = @file_get_contents($url, false, stream_context_create([
-            'http' => ['timeout' => 10, 'header' => 'Accept: application/json'],
-        ]));
+        // The first warning names the cause, such as a 404 or `allow_url_fopen` being off.
+        set_error_handler(static function (int $level, string $message) use (&$reason): bool {
+            $reason = $reason === '' ? trim($message) : $reason;
+
+            return true;
+        });
+
+        try {
+            $response = file_get_contents($url, false, stream_context_create([
+                'http' => ['timeout' => 10, 'header' => 'Accept: application/json'],
+            ]));
+        } finally {
+            restore_error_handler();
+        }
 
         if ($response === false) {
-            throw new ExchangeRateException("Could not fetch the $code exchange rate for $date.");
+            throw new ExchangeRateException("Could not fetch $subject: $reason");
         }
 
         $payload = json_decode($response, true);
@@ -301,7 +317,7 @@ abstract class Currency extends Unit
         $day = is_array($payload) ? ($payload['date'] ?? null) : null;
 
         if ((is_float($rate) === false && is_int($rate) === false) || $rate <= 0) {
-            throw new ExchangeRateException("The $code exchange rate for $date could not be read.");
+            throw new ExchangeRateException(ucfirst($subject).' could not be read.');
         }
 
         if ($date !== 'latest' && $day !== $date) {

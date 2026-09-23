@@ -296,6 +296,8 @@ abstract class Unit implements Stringable
 
         $formatter = self::$formatters[$locale] ??= new NumberFormatter($locale, NumberFormatter::DECIMAL);
         $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, $precision ?? $this->precision);
+        // Half away from zero, as `round()` does, rather than intl's default of half to even.
+        $formatter->setAttribute(NumberFormatter::ROUNDING_MODE, NumberFormatter::ROUND_HALFUP);
 
         $number = (string) $formatter->format($this->value);
 

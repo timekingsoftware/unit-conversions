@@ -354,22 +354,26 @@ final class CurrencyTest extends FamilyTestCase
         ], FakeExchangeRates::$requests);
     }
 
+    // The warning PHP raises for the failed request is what says why, so it ends up in the message.
     public function test_throws_when_the_rate_cannot_be_fetched(): void
     {
         FakeExchangeRates::$fails = true;
 
         $this->expectException(ExchangeRateException::class);
-        $this->expectExceptionMessageIs('Could not fetch the EUR exchange rate for 2020-03-13.');
+        $this->expectExceptionMessageMatches('/^Could not fetch the EUR exchange rate for 2020-03-13: file_get_contents\(.+\): Failed to open stream/');
 
-        // A failed stream makes file_get_contents warn, and PHPUnit reports that warning even though
-        // the call suppresses it, so its handler steps aside for the length of the call.
-        set_error_handler(static fn (): bool => true);
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+    }
 
-        try {
-            Currency::fromEuro(10)->toUnitedStatesDollar();
-        } finally {
-            restore_error_handler();
-        }
+    public function test_names_the_latest_rates_when_no_day_is_pinned(): void
+    {
+        FakeExchangeRates::$fails = true;
+        Currency::useDate(null);
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageMatches('/^Could not fetch the latest EUR exchange rate: /');
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
     }
 
     public function test_throws_when_the_response_carries_no_rate(): void

@@ -160,6 +160,14 @@ final class UnitTest extends TestCase
         $this->assertSame('10', Area::fromHectares(10)->format(symbol: false, precision: 0, locale: 'en'));
     }
 
+    // intl rounds a tie to even by default, which would print 2.5 as "2" where round() gives 3.
+    public function test_rounds_a_tie_away_from_zero_as_round_does(): void
+    {
+        $this->assertSame('3', Area::fromHectares(2.5)->format(symbol: false, precision: 0, locale: 'en'));
+        $this->assertSame('-3', Area::fromHectares(-2.5)->format(symbol: false, precision: 0, locale: 'en'));
+        $this->assertSame(3.0, Area::fromHectares(2.5)->round(0)->value);
+    }
+
     // French groups digits with a narrow no-break space, which appending the symbol must leave alone.
     public function test_keeps_the_spacing_the_locale_groups_digits_with(): void
     {

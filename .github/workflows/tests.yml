@@ -38,5 +38,5 @@ jobs:
             -   name: Run PHPStan
                 run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=github
 
-            -   name: Run tests
-                run: ./vendor/bin/phpunit --coverage-text
+            -   name: Run tests and require full coverage
+                run: composer coverage

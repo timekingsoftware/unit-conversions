@@ -27,7 +27,7 @@ composer require timeking/unit-conversions
 Requires PHP 8.5 with the `intl` extension, and has no runtime dependencies. There is nothing to
 register: inside a Laravel application it picks up the locale set through `Illuminate\Support\Number`
 on its own, and outside of one it formats with intl's default locale. Only [`Currency`](#currency)
-reaches the network, and only when a currency is actually converted.
+reaches the network, and only when a currency is actually converted, which needs `allow_url_fopen`.
 
 ## Concepts
 
@@ -110,7 +110,8 @@ For `Temperature` the operand is a **difference**, not a reading, because the sc
 Temperature::fromCelsius(20)->add(new Fahrenheit(9))->value; // 25.0 (°C) — a 9 °F rise is 5 °C
 ```
 
-`round()` uses the unit's own precision unless you pass one:
+`round()` uses the unit's own precision unless you pass one, and rounds a tie away from zero, as
+`format()` does:
 
 ```php
 Mass::fromPounds(10)->toKilograms()->round()->value;   // 4.54
@@ -174,7 +175,9 @@ Currency::withDate('2020-03-13', fn () => Currency::fromEuro(100)->toUnitedState
 ```
 
 Rates are fetched over HTTPS the first time a currency is converted — one request per currency, asking
-only for the one being converted — and then kept for the life of the process:
+only for the one being converted — and then kept for the life of the process. The request goes through
+`file_get_contents()`, so PHP's `allow_url_fopen` has to be on. When a request fails, the exception
+message carries PHP's own reason, such as a 404 or that setting being off.
 
 ```php
 Currency::flushRates();   // forget the rates fetched so far
@@ -204,7 +207,8 @@ not.
 | Unknown identifier, e.g. `Length::from(1, 'parsec')` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
 | Unit from another family, e.g. `Area::fromSquareMeters(1)->to(Meter::class)` | `TimeKing\UnitConversions\Exceptions\IncompatibleUnitException` |
 | Unsupported magic method, e.g. `Length::fromMeters(1)->toParsecs()` | `BadMethodCallException` |
-| No exchange rate for a currency and day, e.g. `Currency::useDate('1998-01-05')` | `TimeKing\UnitConversions\Exceptions\ExchangeRateException` |
+| No exchange rate for a currency and day, e.g. `Currency::withDate('1998-01-05', fn () => Currency::fromEuro(1)->toUnitedStatesDollar())`, or a failed request | `TimeKing\UnitConversions\Exceptions\ExchangeRateException` |
+| A day that cannot be parsed, e.g. `Currency::useDate('someday')` | `DateMalformedStringException` |
 
 ## Notes
 
@@ -253,7 +257,7 @@ and a checklist to run before opening a pull request.
 composer install
 composer check     # parallel-lint, pint --test, phpstan (level 10), phpunit
 composer test      # phpunit only
-composer coverage  # phpunit --coverage-text, needs a coverage driver
+composer coverage  # phpunit with coverage, failing below 100% of src/; needs a coverage driver
 composer pint      # apply formatting
 ```
 

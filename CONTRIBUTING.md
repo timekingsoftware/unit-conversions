@@ -11,10 +11,10 @@ composer install
 composer check     # parallel-lint, pint --test, phpstan (level 10), phpunit — run this before pushing
 composer pint      # applies formatting
 composer test      # phpunit only
-composer coverage  # phpunit --coverage-text, needs Xdebug or PCOV
+composer coverage  # phpunit with coverage, failing below 100% of src/; needs Xdebug or PCOV
 ```
 
-CI runs `composer check` plus the coverage gate, and **fails below 100% line coverage of `src/`**.
+CI runs `composer check` plus `composer coverage`, and **fails below 100% line coverage of `src/`**.
 That is not a stylistic preference: it is what stops a unit from shipping with a factor nothing ever
 multiplied.
 

@@ -85,8 +85,9 @@ or milliwatt (`mHz`/`MHz`, `mPa`/`MPa`, `mJ`/`MJ`, `mW`/`MW`).
 point of display, never in an intermediate step.
 
 **`Currency` fetches its rates.** It is the only family that reaches the network: the first
-conversion of a currency requests its rate from api.frankfurter.dev over HTTPS, and the rate is
-then held for the life of the process. Thirty-one currencies are registered, with
+conversion of a currency requests its rate from api.frankfurter.dev over HTTPS, through
+`file_get_contents()` (so `allow_url_fopen` must be on), and the rate is then held for the life of
+the process. Thirty-one currencies are registered, with
 `UnitedStatesDollar` as the base unit: the euro, the 29 currencies with an ECB euro reference rate,
 and the new Taiwan dollar. `docs/units.md` lists them. They are named after the currency rather than
 its code (`SwedishKrona`, not `Sek`), and identified by the ISO 4217 code (`'sek'`) or the name in
@@ -129,8 +130,8 @@ Length::fromMeters(1234.5)->format(symbol: false, locale: 'nl');  // "1.234,50"
 (string) Length::fromKilometers(7.25);                            // "7.25" — raw, no symbol
 ```
 
-`round()` uses the unit's own precision unless you pass one. It does not agree with `format()` on
-ties: at precision 0, `2.5` formats as `"2"` (half to even) but rounds to `3.0` (half up).
+`round()` uses the unit's own precision unless you pass one. Both it and `format()` round a tie away
+from zero, so at precision 0 `2.5` formats as `"3"` and rounds to `3.0`.
 
 ## Exceptions
 
@@ -140,4 +141,5 @@ ties: at precision 0, `2.5` formats as `"2"` (half to even) but rounds to `3.0` 
 | A unit from another family | `Exceptions\IncompatibleUnitException` |
 | `toX()`/`fromX()` naming no registered identifier | `BadMethodCallException` |
 | A non-numeric value passed to `fromX()` | `TypeError` |
-| No exchange rate for a currency and day, or a failed request | `Exceptions\ExchangeRateException` |
+| No exchange rate for a currency and day, or a failed request (the message says why) | `Exceptions\ExchangeRateException` |
+| A day `useDate()` or `withDate()` cannot parse | `DateMalformedStringException` |
