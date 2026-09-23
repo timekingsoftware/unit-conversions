@@ -135,7 +135,15 @@ only after you have run it.
 See [Writing the tests](#writing-the-tests). Two rows: one in `identifiers` per accepted identifier,
 one in `conversions` for the unit itself.
 
-### 5. Update the README when the behavior is surprising
+### 5. List it in `docs/units.md`
+
+Add a row to the family's table, in the same order as the match arms. It needs the class, its
+`fromX()` methods, its identifiers in the order the arm lists them, and its symbol.
+`tests/UnitsDocumentationTest.php` reads the same four things from the family's source, and fails
+until the row matches exactly. If the name is ambiguous enough to need a class docblock, add a
+sentence under the table as well, like the ones under `Volume`.
+
+### 6. Update the README when the behavior is surprising
 
 The README's Notes section is where the non-obvious decisions live — an excluded unit, a system
 ambiguity, a symbol that had to be spelled unusually. If your unit needed a paragraph of reasoning in
@@ -161,7 +169,7 @@ v2 API carries 165 active currencies, and `/v2/currencies` is the list, with the
 date range of each. `tests/FakeExchangeRates.php`
 stands in for the feed, so add the currency's rate for 2020-03-13 to the `$rates` array in
 `tests/CurrencyTest.php` and write the expected value as `1 / $rates['XXX']`, which is the only thing
-a rate-backed conversion can pin.
+a rate-backed conversion can pin. Then add its row to the `Currency` table in `docs/units.md`.
 
 ## Adding a family
 
@@ -172,7 +180,7 @@ Worked example: an `Angle` family. Same steps as above for each unit, plus the f
 Everything converts through it, so pick the one that makes the other factors *exact* and cheap to
 verify. Prefer the SI unit: `Pascal`, `Joule`, `Watt`, `Second`. Where the SI unit is impractically
 large or small for the family's real use, the package prefers the everyday unit (`Gram` for `Mass`,
-`Hertz` for `Frequency`) — that is a judgement call, but make it once and never revisit it, because
+`Hertz` for `Frequency`) — that is a judgment call, but make it once and never revisit it, because
 changing a base unit rewrites every factor in the family.
 
 The base unit uses `Concerns\BaseUnit` and has no `$factor`:
@@ -239,10 +247,12 @@ A new `tests/AngleTest.php` extending `FamilyTestCase`. Do **not** re-test the s
 behavior — magic methods, `add()`/`subtract()`, `round()`, `format()` and the exception paths live in
 `tests/UnitTest.php` and are tested once for the whole package.
 
-### 4. Update the README
+### 4. Update the README and `docs/units.md`
 
-The family list and count at the top, and the Notes section if the family carries an ambiguity or an
-excluded unit.
+In the README, update the family list and count at the top, and add to the Notes section if the family
+carries an ambiguity or an excluded unit. In `docs/units.md`, add a `## Angle` section in alphabetical
+order, with a `Base unit:` line and the table. The heading has to be the family's class name exactly,
+because that is how `tests/UnitsDocumentationTest.php` matches the section to the family.
 
 ## Writing the tests
 
@@ -366,5 +376,6 @@ And the checklist:
 - [ ] `@method` entries added for both `fromX()` and `toX()`.
 - [ ] Test rows added to `identifiers` and `conversions`, with the expected value derived from the
       real-world definition rather than copied from `$factor`, and a comment naming that definition.
+- [ ] Row added to the family's table in `docs/units.md`.
 - [ ] README updated if the family list changed or the decision was surprising.
 - [ ] `composer check` clean and coverage still at 100%.

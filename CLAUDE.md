@@ -7,6 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Laravel Boost discovers skills shipped by an installed package, so do not move it.
 `CONTRIBUTING.md` is the full procedure for adding a unit or a family, including the identifier and
 test-writing rules; read it before touching either, and keep it in sync too.
+`docs/units.md` is the per-family unit reference (magic methods, identifiers, symbol, base unit), and
+a test holds it to `src/`.
 
 ## Commands
 
@@ -99,7 +101,9 @@ must provoke something narrower, or it swallows its own failures.
 `tests/MagicMethodTest.php` discovers the families from `src/` and holds each family's `@method`
 docblock against `classFromIdentifier()`, so drift between the two fails the suite. It also pins the
 three-level hierarchy: each family abstract and directly under `Unit`, each unit final and directly
-under its family.
+under its family. `tests/UnitsDocumentationTest.php` holds `docs/units.md` to `src/` the same way. A
+`match` cannot be enumerated at runtime, so the test regex-reads each family's source: the
+`classFromIdentifier()` arms have to stay one per line, ending in `::class,`.
 
 Expected values in `conversions` must be the real-world constants, not the factor the unit was
 implemented with — that is what makes the suite pin physical correctness instead of the code.
@@ -112,4 +116,5 @@ digits; a family with exact factors overrides `$tolerance` with a tighter one.
 get wrong: identifier casing and snake-case traps, lowercased symbol collisions, imperial versus US
 naming, and deriving test expectations from real-world definitions instead of the factor. The short
 version is: new final class with a trait + `$factor` + `$symbol`, register in `classFromIdentifier()`,
-add the `@method` entries, add rows to the family's `identifiers()` and `conversions()` providers.
+add the `@method` entries, add rows to the family's `identifiers()` and `conversions()` providers, add
+the row to `docs/units.md`.

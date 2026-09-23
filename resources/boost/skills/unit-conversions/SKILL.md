@@ -5,9 +5,10 @@ description: Converting, formatting and doing arithmetic with physical quantitie
 
 # timeking/unit-conversions
 
-Immutable value objects for physical quantities. The full API, the identifier tables and the
-per-family notes are in `vendor/timeking/unit-conversions/README.md` — read it when you need a
-specific unit. This file is the part that is easy to get wrong.
+Immutable value objects for physical quantities. The full API is in
+`vendor/timeking/unit-conversions/README.md`, and every unit with its magic methods, identifiers and
+symbol is in `vendor/timeking/unit-conversions/docs/units.md` — read that when you need a specific
+unit. This file is the part that is easy to get wrong.
 
 ## The model
 
@@ -55,8 +56,8 @@ PHPStan types it `Meter`, so prefer `Length::fromMeters(1500)->toKilometers()`.
 
 **Identifiers are resolved per family.** `'m'` is a meter in `Length` and a minute in `Time`.
 They are case-insensitive and their whitespace is normalized, so `'US  gal'` and `' KM '` both
-resolve. An unknown one throws — do not invent an identifier, check the family's
-`classFromIdentifier()` for what is registered. Non-ASCII symbols such as `'µm'` work through
+resolve. An unknown one throws — do not invent an identifier, check `docs/units.md` for what is
+registered. Non-ASCII symbols such as `'µm'` work through
 `from()`/`to()` but have no magic method.
 
 **Arithmetic answers in the receiver's unit.** A `Unit` operand is converted first; a bare number
