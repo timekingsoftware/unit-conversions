@@ -200,6 +200,54 @@ latest rates. Every registered currency is quoted on weekends and holidays from 
 were not before then, so an older weekend or holiday may throw where the working day before it would
 not.
 
+### Testing code that converts currencies
+
+`Currency::fake()` stands in for the feed, so a test converts at rates it chose and never reaches the
+network. Rates are quoted the way the feed quotes them: how much of the currency one dollar buys.
+
+```php
+Currency::fake([
+    'EUR' => 0.9,                                        // $1 buys €0.90, on every day and at the latest rates
+    'GBP' => ['2020-03-13' => 0.79, 'latest' => 0.75],   // only on the days listed
+]);
+
+Currency::fromEuro(9)->toUnitedStatesDollar()->value;   // 10.0
+```
+
+A currency or day the fake has no rate for throws `ExchangeRateException`, just as a real one without
+a rate does, so leaving one out is how to test what your code does when a rate is missing.
+`Currency::fake()` with no rates at all shuts the feed out entirely.
+
+The fake records each currency and day a conversion asked for, and asserts on them:
+
+```php
+Currency::assertFetched('EUR');                 // on any day
+Currency::assertFetched('GBP', '2020-03-13');   // on a pinned day, or 'latest'
+Currency::assertNotFetched('JPY');
+Currency::assertNothingFetched();
+```
+
+The assertions are PHPUnit's, so they work under Pest as well. Like the rest of the family's state, the
+fake is static and outlives the test that set it, so flush it after every test. Faking in `setUp()`
+as well means no test can reach the network by accident. In your base `TestCase`, which Pest tests
+extend too:
+
+```php
+protected function setUp(): void
+{
+    parent::setUp();
+
+    Currency::fake();
+}
+
+protected function tearDown(): void
+{
+    Currency::flushState();
+
+    parent::tearDown();
+}
+```
+
 ## Exceptions
 
 | Situation | Exception |

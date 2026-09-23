@@ -107,6 +107,22 @@ Currency::flushState();                           // both: back to latest, nothi
 That state is static, so under Octane or a queue worker it outlives the request or job. Prefer
 `withDate()` to `useDate()` there, and call `Currency::flushState()` as each request or job starts.
 
+**In tests, fake the rates; never let a test reach the network.** `Currency::fake()` takes how much
+of each currency one dollar buys, as one rate for every day or rates by `Y-m-d` day and `latest`. A
+currency or day it has no rate for throws `Exceptions\ExchangeRateException`, which is also how to
+test the handling of a missing rate. The fake is static like the rest, so the project's base
+`TestCase` should call `Currency::flushState()` in `tearDown()`.
+
+```php
+Currency::fake(['EUR' => 0.9, 'GBP' => ['2020-03-13' => 0.79, 'latest' => 0.75]]);
+Currency::fromEuro(9)->toUnitedStatesDollar()->value;   // 10.0
+
+Currency::assertFetched('EUR');                 // on any day
+Currency::assertFetched('GBP', '2020-03-13');   // on a pinned day, or 'latest'
+Currency::assertNotFetched('JPY');
+Currency::assertNothingFetched();
+```
+
 Rates come from api.frankfurter.dev's v2 API, which blends several central banks and carries more
 than 160 currencies. How far back each one goes differs — the Rates since column in `docs/units.md` —
 and a day before that throws. So does a day with no rate of its own: today until its rates are

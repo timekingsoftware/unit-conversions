@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace TimeKing\UnitConversions\Tests;
 
+use Closure;
 use DateTimeImmutable;
+use InvalidArgumentException;
 use LogicException;
+use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use TimeKing\UnitConversions\Currency;
 use TimeKing\UnitConversions\Currency\AustralianDollar;
@@ -257,6 +260,32 @@ final class CurrencyTest extends FamilyTestCase
         ];
     }
 
+    /**
+     * @return array<string, array{array<string, float|int|array<string, float|int>>}>
+     */
+    public static function unusableFakes(): array
+    {
+        return [
+            'zero' => [['EUR' => 0]],
+            'negative on one day' => [['EUR' => ['2020-03-13' => 0.9, '2020-03-14' => -0.9]]],
+        ];
+    }
+
+    /**
+     * Each run after the euro was converted on 2020-03-13, and nothing else.
+     *
+     * @return array<string, array{Closure(): void, string}>
+     */
+    public static function failingAssertions(): array
+    {
+        return [
+            'fetched' => [fn () => Currency::assertFetched('GBP'), 'GBP was not fetched. Fetched: EUR on 2020-03-13.'],
+            'fetched on a day' => [fn () => Currency::assertFetched('EUR', 'latest'), 'EUR at the latest rates was not fetched.'],
+            'not fetched' => [fn () => Currency::assertNotFetched('EUR'), 'EUR was fetched.'],
+            'nothing fetched' => [fn () => Currency::assertNothingFetched(), 'Nothing should have been fetched. Fetched: EUR on 2020-03-13.'],
+        ];
+    }
+
     // -----------------
 
     public function test_asks_only_for_the_currency_being_converted(): void
@@ -424,5 +453,153 @@ final class CurrencyTest extends FamilyTestCase
 
         // The yen has no minor unit, so its precision is zero rather than the usual two.
         $this->assertSame('1,235 JPY', Currency::fromJapaneseYen(1234.7)->format(locale: 'en'));
+    }
+
+    // -----------------
+
+    // A faked rate is quoted like the feed's: 0.9 euro to the dollar makes 9 euro worth 10 dollars.
+    public function test_converts_at_a_faked_rate_without_reaching_the_feed(): void
+    {
+        Currency::fake(['EUR' => 0.9]);
+
+        $this->assertUnitValue(10.0, Currency::fromEuro(9)->toUnitedStatesDollar()->value);
+        $this->assertSame([], FakeExchangeRates::$requests);
+    }
+
+    public function test_uses_a_single_faked_rate_on_every_day(): void
+    {
+        Currency::fake(['EUR' => 0.5]);
+
+        $this->assertUnitValue(20.0, Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+        $this->assertUnitValue(20.0, Currency::withDate('2021-01-04', fn () => Currency::fromEuro(10)->toUnitedStatesDollar())->value);
+        $this->assertUnitValue(20.0, Currency::withDate(null, fn () => Currency::fromEuro(10)->toUnitedStatesDollar())->value);
+    }
+
+    public function test_uses_faked_rates_per_day_only_on_the_days_they_list(): void
+    {
+        Currency::fake(['GBP' => ['2020-03-13' => 0.8, 'latest' => 0.5]]);
+
+        $this->assertUnitValue(10.0, Currency::fromBritishPound(8)->toUnitedStatesDollar()->value);
+        $this->assertUnitValue(16.0, Currency::withDate(null, fn () => Currency::fromBritishPound(8)->toUnitedStatesDollar())->value);
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageIs('No GBP exchange rate was faked for 2020-03-14.');
+
+        Currency::withDate('2020-03-14', fn () => Currency::fromBritishPound(8)->toUnitedStatesDollar());
+    }
+
+    // The feed would serve this rate, so the message is what shows the conversion never reached it.
+    public function test_throws_for_a_currency_the_fake_has_no_rate_for(): void
+    {
+        Currency::fake();
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageIs('No EUR exchange rate was faked for 2020-03-13.');
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+    }
+
+    public function test_names_the_latest_rates_when_the_fake_has_none(): void
+    {
+        Currency::fake();
+        Currency::useDate(null);
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageIs('No latest EUR exchange rate was faked.');
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+    }
+
+    public function test_accepts_faked_currency_codes_in_any_case(): void
+    {
+        Currency::fake(['eur' => 0.5]);
+
+        $this->assertUnitValue(20.0, Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+    }
+
+    /**
+     * @param  array<string, float|int|array<string, float|int>>  $rates
+     */
+    #[DataProvider('unusableFakes')]
+    public function test_refuses_a_faked_rate_that_is_not_more_than_zero(array $rates): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The faked EUR exchange rate has to be more than zero.');
+
+        Currency::fake($rates);
+    }
+
+    public function test_forgets_the_rates_fetched_before_it_was_faked(): void
+    {
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+        Currency::fake(['EUR' => 0.5]);
+
+        $this->assertUnitValue(20.0, Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+    }
+
+    public function test_replaces_an_earlier_fake(): void
+    {
+        Currency::fake(['EUR' => 0.5]);
+        Currency::fake(['GBP' => 0.8]);
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageIs('No EUR exchange rate was faked for 2020-03-13.');
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+    }
+
+    public function test_stops_faking_once_the_state_is_flushed(): void
+    {
+        Currency::fake(['EUR' => 0.5]);
+        Currency::flushState();
+        Currency::useDate('2020-03-13');
+
+        $this->assertUnitValue(10 / self::RATES['EUR'], Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+        $this->assertCount(1, FakeExchangeRates::$requests);
+    }
+
+    public function test_asserts_which_rates_were_fetched(): void
+    {
+        Currency::fake(['EUR' => 0.9, 'GBP' => 0.8]);
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+        Currency::withDate(null, fn () => Currency::fromEuro(10)->toUnitedStatesDollar());
+
+        Currency::assertFetched('EUR');
+        Currency::assertFetched('eur', '2020-03-13');
+        Currency::assertFetched('EUR', 'latest');
+        Currency::assertNotFetched('GBP');
+        Currency::assertNotFetched('EUR', '2021-01-04');
+    }
+
+    public function test_asserts_that_nothing_was_fetched(): void
+    {
+        Currency::fake(['EUR' => 0.9]);
+
+        Currency::assertNothingFetched();
+    }
+
+    /**
+     * @param  Closure(): void  $assertion
+     */
+    #[DataProvider('failingAssertions')]
+    public function test_fails_an_assertion_that_does_not_hold(Closure $assertion, string $message): void
+    {
+        Currency::fake(['EUR' => 0.9]);
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage($message);
+
+        $assertion();
+    }
+
+    // Without a fake nothing is recorded, so an assertion would pass or fail for the wrong reason.
+    public function test_refuses_to_assert_without_a_fake(): void
+    {
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('Currency::fake() has to be called before its rates can be asserted.');
+
+        Currency::assertNothingFetched();
     }
 }

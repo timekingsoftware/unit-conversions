@@ -7,6 +7,8 @@ namespace TimeKing\UnitConversions;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeInterface;
+use InvalidArgumentException;
+use PHPUnit\Framework\Assert;
 use TimeKing\UnitConversions\Currency\AustralianDollar;
 use TimeKing\UnitConversions\Currency\BrazilianReal;
 use TimeKing\UnitConversions\Currency\BritishPound;
@@ -185,6 +187,20 @@ abstract class Currency extends Unit
      */
     private static array $rates = [];
 
+    /**
+     * The rates `fake()` stands in for the feed with, or null while conversions use the feed.
+     *
+     * @var array<string, float|int|array<string, float|int>>|null
+     */
+    private static ?array $fake = null;
+
+    /**
+     * Each currency and day a conversion asked the fake for, as [code, day or `latest`].
+     *
+     * @var list<array{string, string}>
+     */
+    private static array $fetched = [];
+
     // -----------------
 
     /**
@@ -248,6 +264,90 @@ abstract class Currency extends Unit
     {
         self::useDate(null);
         self::flushRates();
+
+        self::$fake = null;
+        self::$fetched = [];
+    }
+
+    // -----------------
+
+    /**
+     * Replaces the feed with the given rates, for tests. Until `flushState()`, nothing reaches the
+     * network, and a currency or day without a rate here throws as a real one without a rate does.
+     *
+     * @param  array<string, float|int|array<string, float|int>>  $rates  How much of each currency, by ISO code, one dollar buys: a single rate for every day, or rates by `Y-m-d` day and `latest`.
+     *
+     * @throws InvalidArgumentException If a rate is not more than zero.
+     */
+    public static function fake(array $rates = []): void
+    {
+        $rates = array_change_key_case($rates, CASE_UPPER);
+
+        foreach ($rates as $code => $rate) {
+            foreach (is_array($rate) ? $rate : [$rate] as $value) {
+                if ($value <= 0) {
+                    throw new InvalidArgumentException("The faked $code exchange rate has to be more than zero.");
+                }
+            }
+        }
+
+        self::flushRates();
+
+        self::$fake = $rates;
+        self::$fetched = [];
+    }
+
+    /**
+     * Asserts that a conversion asked the fake for the currency, on the given day or on any.
+     *
+     * @param  string|null  $date  A `Y-m-d` day, `latest`, or null for any day.
+     */
+    public static function assertFetched(string $code, ?string $date = null): void
+    {
+        Assert::assertNotEmpty(self::recorded($code, $date), self::describe($code, $date).' was not fetched. '.self::fetchedSoFar());
+    }
+
+    /**
+     * Asserts that no conversion asked the fake for the currency, on the given day or on any.
+     *
+     * @param  string|null  $date  A `Y-m-d` day, `latest`, or null for any day.
+     */
+    public static function assertNotFetched(string $code, ?string $date = null): void
+    {
+        Assert::assertEmpty(self::recorded($code, $date), self::describe($code, $date).' was fetched.');
+    }
+
+    public static function assertNothingFetched(): void
+    {
+        Assert::assertEmpty(self::recorded(), 'Nothing should have been fetched. '.self::fetchedSoFar());
+    }
+
+    /**
+     * What the fake was asked for, narrowed to a currency and a day when given.
+     *
+     * @return list<array{string, string}>
+     */
+    private static function recorded(?string $code = null, ?string $date = null): array
+    {
+        Assert::assertNotNull(self::$fake, 'Currency::fake() has to be called before its rates can be asserted.');
+
+        return array_values(array_filter(self::$fetched, static fn (array $fetched): bool => ($code === null || $fetched[0] === strtoupper($code)) && ($date === null || $fetched[1] === $date)));
+    }
+
+    private static function describe(string $code, ?string $date): string
+    {
+        return match ($date) {
+            null => strtoupper($code),
+            'latest' => strtoupper($code).' at the latest rates',
+            default => strtoupper($code)." on $date",
+        };
+    }
+
+    private static function fetchedSoFar(): string
+    {
+        $fetched = array_map(static fn (array $fetched): string => self::describe(...$fetched), self::$fetched);
+
+        return 'Fetched: '.($fetched === [] ? 'nothing' : implode(', ', $fetched)).'.';
     }
 
     // -----------------
@@ -273,7 +373,22 @@ abstract class Currency extends Unit
     {
         $date = self::$date ?? 'latest';
 
-        return self::$rates[$date][$code] ??= self::fetchRate($date, $code);
+        return self::$rates[$date][$code] ??= self::$fake === null ? self::fetchRate($date, $code) : self::fakedRate($date, $code);
+    }
+
+    /**
+     * The rate `fake()` was given for the currency and day, recording that it was asked for.
+     *
+     * @throws ExchangeRateException If the fake has no rate for them.
+     */
+    private static function fakedRate(string $date, string $code): float
+    {
+        self::$fetched[] = [$code, $date];
+
+        $rate = self::$fake[$code] ?? null;
+        $rate = is_array($rate) ? ($rate[$date] ?? null) : $rate;
+
+        return $rate ?? throw new ExchangeRateException($date === 'latest' ? "No latest $code exchange rate was faked." : "No $code exchange rate was faked for $date.");
     }
 
     /**
