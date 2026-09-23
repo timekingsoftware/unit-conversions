@@ -8,10 +8,10 @@ because everything below assumes you know what a family, a unit and a base unit 
 
 ```bash
 composer install
-composer check     # parallel-lint, pint --test, phpstan (level 10), pest — run this before pushing
+composer check     # parallel-lint, pint --test, phpstan (level 10), phpunit — run this before pushing
 composer pint      # applies formatting
-composer test      # pest only
-composer coverage  # pest --coverage --min=100, needs Xdebug or PCOV
+composer test      # phpunit only
+composer coverage  # phpunit --coverage-text, needs Xdebug or PCOV
 ```
 
 CI runs `composer check` plus the coverage gate, and **fails below 100% line coverage of `src/`**.
@@ -235,7 +235,7 @@ entries in magnitude order, then `to`, then the `toX()` entries in the same orde
 
 ### 3. Write the family's test
 
-A new `tests/AngleTest.php` calling `familyContract()`. Do **not** re-test the shared `Unit`
+A new `tests/AngleTest.php` extending `FamilyTestCase`. Do **not** re-test the shared `Unit`
 behavior — magic methods, `add()`/`subtract()`, `round()`, `format()` and the exception paths live in
 `tests/UnitTest.php` and are tested once for the whole package.
 
@@ -246,38 +246,48 @@ excluded unit.
 
 ## Writing the tests
 
-The tests are **Pest tests** — `it()` closures, no test classes. A family's whole file is one call to
-`familyContract()` from `tests/Pest.php`, which declares the shared contract as three dataset-driven
-tests: each identifier resolves to its class, and every unit round-trips through the base unit in both
-directions. `tests/MagicMethodTest.php` covers the families separately — it discovers them from `src/`,
-so a new one needs nothing registered there.
+The tests are plain **PHPUnit**. A family's test is a `final` subclass of `tests/FamilyTestCase.php`,
+which declares the shared contract as three data-provider-driven tests: each identifier resolves to
+its class, and every unit round-trips through the base unit in both directions. The subclass only
+names the family and supplies the rows. `tests/MagicMethodTest.php` covers the families separately —
+it discovers them from `src/`, so a new one needs nothing registered there.
 
 ```php
-familyContract(
-    family: Angle::class,
-    baseUnit: 'rad',
-    identifiers: [
-        'radian symbol' => ['rad', Radian::class],
-        'radian plural' => ['radians', Radian::class],
-        'degree symbol' => ['deg', Degree::class],
-        'degree plural' => ['degrees', Degree::class],
-    ],
-    conversions: [
-        'radian' => ['rad', Radian::class, 1, 1.0],
-        // A full turn is 360 degrees or 2π radians.
-        'degree' => ['deg', Degree::class, 360, 2 * M_PI],
-    ],
-);
+final class AngleTest extends FamilyTestCase
+{
+    protected string $family = Angle::class;
+
+    protected string $baseUnit = 'rad';
+
+    // -----------------
+
+    public static function identifiers(): array
+    {
+        return [
+            'radian symbol' => ['rad', Radian::class],
+            'radian plural' => ['radians', Radian::class],
+            'degree symbol' => ['deg', Degree::class],
+            'degree plural' => ['degrees', Degree::class],
+        ];
+    }
+
+    public static function conversions(): array
+    {
+        return [
+            'radian' => ['rad', Radian::class, 1, 1.0],
+            // A full turn is 360 degrees or 2π radians.
+            'degree' => ['deg', Degree::class, 360, 2 * M_PI],
+        ];
+    }
+}
 ```
 
-Anything specific to the family goes in plain `it()` blocks below that call — see `TemperatureTest.php`
-for offsets and `FuelEconomyTest.php` for the inverse round trip. Use `expectUnitValue()` from
-`tests/Pest.php` for any converted value.
+Anything specific to the family goes in `test_` methods on that class — see `TemperatureTest.php` for
+offsets and `FuelEconomyTest.php` for the inverse round trip. Use `assertUnitValue()` from
+`FamilyTestCase` for any converted value.
 
-Two Pest traps to know: `->value` on an expectation returns Pest's own wrapped value rather than a
-`Unit`'s, so assert the class with `expect($unit::class)->toBe(...)` and read `$unit->value` yourself;
-and a docblock on an inline closure is invisible to PHPStan, so a test needing a `class-string` cannot
-take one through a dataset.
+The providers are `public static`, as PHPUnit requires, so anything the rows derive from has to be a
+class constant rather than a property.
 
 ### The rule that matters: never test the factor with the factor
 
@@ -299,12 +309,12 @@ Write the expectation the way the unit is *defined*, and let PHP do the arithmet
 ```php
 'cubic yard'  => ['yd3', CubicYard::class, 1, 0.9144 ** 3],            // a yard is exactly 0.9144 m
 'horsepower'  => ['hp', Horsepower::class, 1, 550 * 0.3048 * 4.4482216152605],  // 550 ft·lbf/s
-'us quart'    => ['US qt', QuartUs::class, 1, $usGallon / 4],          // a quarter of a US gallon
+'us quart'    => ['US qt', QuartUs::class, 1, self::US_GALLON / 4],    // a quarter of a US gallon
 'watt hour'   => ['Wh', WattHour::class, 1, 3600.0],                   // a watt sustained an hour
 ```
 
-Where several units divide the same defining volume or mass, hoist it into a variable above the
-`familyContract()` call (`$usGallon` in `VolumeTest.php`) instead of repeating a long literal. Add a
+Where several units divide the same defining volume or mass, hoist it into a class constant
+(`US_GALLON` in `VolumeTest.php`) instead of repeating a long literal. Add a
 one-line comment naming the definition — those comments are the only place the physics is written down,
 and they are what a future reader checks against a reference.
 
@@ -313,9 +323,9 @@ Pick a value that makes the arithmetic legible, not always `1`: `'degree' => [..
 
 ### Tolerance
 
-`expectUnitValue()` allows a **1e-5 relative** difference, because factors are stored to six
-significant digits. A family whose factors are exact by definition passes a tighter `tolerance:` to
-`familyContract()`, as `AreaTest.php` does. Two consequences:
+`assertUnitValue()` allows a **1e-5 relative** difference, because factors are stored to six
+significant digits. A family whose factors are exact by definition overrides `$tolerance` with a
+tighter one, as `AreaTest.php` does. Two consequences:
 
 - Do not write an expectation that depends on more precision than that.
 - Two units within 1e-5 of each other are indistinguishable to this suite, so a separate class for each
@@ -328,7 +338,7 @@ significant digits. A family whose factors are exact by definition passes a tigh
   including both micro spellings and any alternate symbol. An unlisted arm is an uncovered line.
 - `conversions` needs **one row per unit**, in the same order as the family, so the two files can be
   read side by side.
-- Dataset keys become the data set name in the failure output. `'us fluid ounce'` tells you which row
+- Provider keys become the data set name in the failure output. `'us fluid ounce'` tells you which row
   broke; `'0'` does not.
 - A hand-written `toBaseValue()`/`fromBaseValue()` pair is covered by the two round-trip tests, since
   they convert in both directions. A conditional inside one of them is not — and if you cannot reach a

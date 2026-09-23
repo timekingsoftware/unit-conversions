@@ -13,13 +13,13 @@ test-writing rules; read it before touching either, and keep it in sync too.
 ```bash
 composer install
 composer check     # lint + pint + stan + test
-composer test      # pest
-composer coverage  # pest --coverage --min=100, needs a coverage driver
+composer test      # phpunit
+composer coverage  # phpunit --coverage-text, needs a coverage driver
 composer stan      # phpstan, level 10, over src/ and tests/
 composer pint      # applies formatting (CI runs pint --test, so run this before pushing)
 
-vendor/bin/pest tests/LengthTest.php
-vendor/bin/pest --filter=it_converts_a_unit_to_the_base_unit
+vendor/bin/phpunit tests/LengthTest.php
+vendor/bin/phpunit --filter=test_converts_a_unit_to_the_base_unit
 ```
 
 PHP 8.5 with `intl`. No runtime dependencies: `format()` uses `NumberFormatter` directly and only
@@ -74,11 +74,11 @@ temperature *difference* rather than an absolute reading.
 
 ## Tests
 
-Pest tests, functional style — `it()` closures, no test classes. `tests/Pest.php` holds the two shared
-helpers: `familyContract()`, which declares the shared contract (identifier resolution, and a round
-trip through the base unit in both directions) as three dataset-driven tests, and `expectUnitValue()`
-for the tolerance. A family's test file is one `familyContract()` call plus whatever `it()` blocks are
-specific to it.
+Plain PHPUnit, no other test dependency. `tests/FamilyTestCase.php` declares the shared contract
+(identifier resolution, and a round trip through the base unit in both directions) as three
+data-provider-driven tests, plus `assertUnitValue()` for the tolerance. A family's test is a `final`
+subclass that sets `$family`, `$baseUnit` and optionally `$tolerance`, implements the static
+`identifiers()`/`conversions()` providers, and adds whatever tests are specific to it.
 
 CI enforces **100% line coverage** of `src/`: every new code path needs a test, and unreachable
 defensive branches are not acceptable — delete them instead.
@@ -92,10 +92,10 @@ It records the URLs asked for and serves only the code the query names. Two thin
 reports a warning even when the call suppresses it, so the failed-request test has to swap the error
 handler out; and `NumberFormatter` rounds half to even, so never assert a formatted tie.
 
-Two Pest traps: `->value` on an expectation returns Pest's own wrapped value, not the `Unit`'s, so
-assert classes with `expect($unit::class)->toBe(...)`; and PHPStan ignores a docblock on an inline
-closure, so a `class-string` cannot be carried through a dataset (which is why `MagicMethodTest`
-loops the families instead of using one).
+Two PHPUnit traps: data providers are `public static`, so anything a row derives from — the rates in
+`CurrencyTest`, the gallons in `VolumeTest` — has to be a class constant rather than a property; and
+PHPUnit's assertion failures are `RuntimeException`s, so a test that catches an exception it provoked
+must provoke something narrower, or it swallows its own failures.
 `tests/MagicMethodTest.php` discovers the families from `src/` and holds each family's `@method`
 docblock against `classFromIdentifier()`, so drift between the two fails the suite. It also pins the
 three-level hierarchy: each family abstract and directly under `Unit`, each unit final and directly
@@ -103,8 +103,8 @@ under its family.
 
 Expected values in `conversions` must be the real-world constants, not the factor the unit was
 implemented with — that is what makes the suite pin physical correctness instead of the code.
-`expectUnitValue()` allows a 1e-5 relative tolerance because factors are stored to six significant
-digits; a family with exact factors passes a tighter `tolerance:` to `familyContract()`.
+`assertUnitValue()` allows a 1e-5 relative tolerance because factors are stored to six significant
+digits; a family with exact factors overrides `$tolerance` with a tighter one.
 
 ## Adding a unit or family
 
@@ -112,4 +112,4 @@ digits; a family with exact factors passes a tighter `tolerance:` to `familyCont
 get wrong: identifier casing and snake-case traps, lowercased symbol collisions, imperial versus US
 naming, and deriving test expectations from real-world definitions instead of the factor. The short
 version is: new final class with a trait + `$factor` + `$symbol`, register in `classFromIdentifier()`,
-add the `@method` entries, add rows to the family's `identifiers` and `conversions` datasets.
+add the `@method` entries, add rows to the family's `identifiers()` and `conversions()` providers.

@@ -1,6 +1,5 @@
 .idea
 .claude/worktrees
-.pest
 .phpunit.cache
 .phpunit.result.cache
 .vscode

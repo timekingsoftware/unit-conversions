@@ -2,56 +2,75 @@
 
 declare(strict_types=1);
 
+namespace TimeKing\UnitConversions\Tests;
+
 use TimeKing\UnitConversions\Temperature;
 use TimeKing\UnitConversions\Temperature\Celsius;
 use TimeKing\UnitConversions\Temperature\Fahrenheit;
 use TimeKing\UnitConversions\Temperature\Kelvin;
 
-familyContract(
-    family: Temperature::class,
-    baseUnit: 'K',
-    identifiers: [
-        'kelvin symbol' => ['K', Kelvin::class],
-        'kelvin name' => ['Kelvin', Kelvin::class],
-        'kelvin lowercase name' => ['kelvin', Kelvin::class],
-        'fahrenheit symbol' => ['°F', Fahrenheit::class],
-        'fahrenheit shorthand' => ['F', Fahrenheit::class],
-        'fahrenheit name' => ['fahrenheit', Fahrenheit::class],
-        'celsius symbol' => ['°C', Celsius::class],
-        'celsius shorthand' => ['C', Celsius::class],
-        'celsius name' => ['celsius', Celsius::class],
-    ],
-    conversions: [
-        'kelvin' => ['K', Kelvin::class, 273.15, 273.15],
-        'celsius freezing point' => ['°C', Celsius::class, 0, 273.15],
-        'celsius room temperature' => ['°C', Celsius::class, 25, 298.15],
-        'fahrenheit freezing point' => ['°F', Fahrenheit::class, 32, 273.15],
-        'fahrenheit room temperature' => ['°F', Fahrenheit::class, 77, 298.15],
-    ],
-);
+final class TemperatureTest extends FamilyTestCase
+{
+    protected string $family = Temperature::class;
 
-it('converts between the two non-base scales', function () {
-    expectUnitValue(Temperature::from(100, '°C')->to('°F')->value, 212.0);
-    expectUnitValue(Temperature::from(-40, '°F')->to('°C')->value, -40.0);
-});
+    protected string $baseUnit = 'K';
 
-it('treats another scale as a difference rather than a reading', function () {
-    // 9 °F is a 5 °C rise, not the reading -12.78 °C.
-    $sum = Temperature::from(20, '°C')->add(new Fahrenheit(9));
+    // -----------------
 
-    expect($sum::class)->toBe(Celsius::class);
-    expectUnitValue($sum->value, 25.0);
-    expectUnitValue(Temperature::from(20, '°C')->subtract(new Fahrenheit(9))->value, 15.0);
+    public static function identifiers(): array
+    {
+        return [
+            'kelvin symbol' => ['K', Kelvin::class],
+            'kelvin name' => ['Kelvin', Kelvin::class],
+            'kelvin lowercase name' => ['kelvin', Kelvin::class],
+            'fahrenheit symbol' => ['°F', Fahrenheit::class],
+            'fahrenheit shorthand' => ['F', Fahrenheit::class],
+            'fahrenheit name' => ['fahrenheit', Fahrenheit::class],
+            'celsius symbol' => ['°C', Celsius::class],
+            'celsius shorthand' => ['C', Celsius::class],
+            'celsius name' => ['celsius', Celsius::class],
+        ];
+    }
 
-    // A degree Celsius and a kelvin are the same size, so only the offset differs.
-    expectUnitValue(Temperature::from(20, '°C')->add(new Kelvin(5))->value, 25.0);
-    expectUnitValue(Temperature::from(5, '°C')->toKelvin()->add(new Celsius(5))->value, 283.15);
+    public static function conversions(): array
+    {
+        return [
+            'kelvin' => ['K', Kelvin::class, 273.15, 273.15],
+            'celsius freezing point' => ['°C', Celsius::class, 0, 273.15],
+            'celsius room temperature' => ['°C', Celsius::class, 25, 298.15],
+            'fahrenheit freezing point' => ['°F', Fahrenheit::class, 32, 273.15],
+            'fahrenheit room temperature' => ['°F', Fahrenheit::class, 77, 298.15],
+        ];
+    }
 
-    // A bare number is still taken to be in this unit.
-    expectUnitValue(Temperature::from(20, '°C')->add(5)->value, 25.0);
-});
+    // -----------------
 
-// Temperature overrides the default precision of two decimals.
-it('formats temperatures with a single decimal by default')
-    ->expect(fn () => Temperature::from(21.5, '°C')->format(locale: 'en'))
-    ->toBe('21.5 °C');
+    public function test_converts_between_the_two_non_base_scales(): void
+    {
+        $this->assertUnitValue(212.0, Temperature::from(100, '°C')->to('°F')->value);
+        $this->assertUnitValue(-40.0, Temperature::from(-40, '°F')->to('°C')->value);
+    }
+
+    public function test_treats_another_scale_as_a_difference_rather_than_a_reading(): void
+    {
+        // 9 °F is a 5 °C rise, not the reading -12.78 °C.
+        $sum = Temperature::from(20, '°C')->add(new Fahrenheit(9));
+
+        $this->assertSame(Celsius::class, $sum::class);
+        $this->assertUnitValue(25.0, $sum->value);
+        $this->assertUnitValue(15.0, Temperature::from(20, '°C')->subtract(new Fahrenheit(9))->value);
+
+        // A degree Celsius and a kelvin are the same size, so only the offset differs.
+        $this->assertUnitValue(25.0, Temperature::from(20, '°C')->add(new Kelvin(5))->value);
+        $this->assertUnitValue(283.15, Temperature::from(5, '°C')->toKelvin()->add(new Celsius(5))->value);
+
+        // A bare number is still taken to be in this unit.
+        $this->assertUnitValue(25.0, Temperature::from(20, '°C')->add(5)->value);
+    }
+
+    // Temperature overrides the default precision of two decimals.
+    public function test_formats_temperatures_with_a_single_decimal_by_default(): void
+    {
+        $this->assertSame('21.5 °C', Temperature::from(21.5, '°C')->format(locale: 'en'));
+    }
+}
