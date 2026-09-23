@@ -27,6 +27,13 @@ abstract class Unit implements Stringable
 
     protected int $precision = 2;
 
+    /**
+     * Reused per locale, because constructing a formatter is most of what `format()` costs.
+     *
+     * @var array<string, NumberFormatter>
+     */
+    private static array $formatters = [];
+
     // -----------------
 
     final public function __construct(float|int $value)
@@ -112,7 +119,7 @@ abstract class Unit implements Stringable
             return $instance;
         }
 
-        return $instance->to(static::class);
+        return static::fromBase($instance->toBaseUnit()->value);
     }
 
     /**
@@ -287,12 +294,12 @@ abstract class Unit implements Stringable
     {
         $locale ??= class_exists(Number::class) ? Number::defaultLocale() : Locale::getDefault();
 
-        $formatter = new NumberFormatter($locale, NumberFormatter::DECIMAL);
+        $formatter = self::$formatters[$locale] ??= new NumberFormatter($locale, NumberFormatter::DECIMAL);
         $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, $precision ?? $this->precision);
 
         $number = (string) $formatter->format($this->value);
 
-        return $symbol ? static::squish($number.' '.$this->symbol) : $number;
+        return $symbol ? rtrim($number.' '.$this->symbol) : $number;
     }
 
     // -----------------
