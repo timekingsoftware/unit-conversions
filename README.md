@@ -16,6 +16,7 @@ Length::from(1500, 'm')->to('km')->format();       // "1.50 km"
 
 Thirteen families ship with the package: `Area`, `Currency`, `Energy`, `Frequency`, `FuelEconomy`,
 `Length`, `Mass`, `Power`, `Pressure`, `Speed`, `Temperature`, `Time` and `Volume`.
+[`docs/units.md`](docs/units.md) lists every unit in them, with its magic methods, identifiers and symbol.
 
 ## Installation
 
@@ -233,8 +234,8 @@ The package ships an agent skill at `resources/boost/skills/unit-conversions/SKI
 ## Adding a unit
 
 A unit is a final class in the family's namespace using `Concerns\SymmetricalUnit` with a `$factor` and
-a `$symbol`, registered in the family's `classFromIdentifier()` and `@method` docblock, and covered by
-a row in the family's `identifiers()` and `conversions()` providers.
+a `$symbol`, registered in the family's `classFromIdentifier()` and `@method` docblock, covered by
+a row in the family's `identifiers()` and `conversions()` providers, and listed in `docs/units.md`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the full procedure for both a new unit and a new family — the
 identifier rules, the naming conventions, how to derive test expectations that pin physical correctness,
