@@ -244,15 +244,14 @@ and a checklist to run before opening a pull request.
 
 ```bash
 composer install
-composer check     # parallel-lint, pint --test, phpstan (level 10), pest
-composer test      # pest only
-composer coverage  # pest --coverage --min=100, needs a coverage driver
+composer check     # parallel-lint, pint --test, phpstan (level 10), phpunit
+composer test      # phpunit only
+composer coverage  # phpunit --coverage-text, needs a coverage driver
 composer pint      # apply formatting
 ```
 
-Tests run on [Pest](https://pestphp.com) in its functional style: `it()` closures, no test classes.
-`tests/Pest.php` holds `familyContract()`, which declares the contract every family is held to, so a
-family's test file is that one call plus whatever is specific to it.
+Tests run on plain PHPUnit. `tests/FamilyTestCase.php` declares the contract every family is held to,
+so a family's test class only names the family, lists its rows, and adds whatever is specific to it.
 
 CI runs the same steps and fails when line coverage of `src/` drops below 100%, so a new unit or code
 path needs a test alongside it.
