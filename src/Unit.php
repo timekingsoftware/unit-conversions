@@ -196,6 +196,21 @@ abstract class Unit implements JsonSerializable, Stringable
     }
 
     /**
+     * Checks that a unit given to one of the family's own static methods, such as `Length::max()`,
+     * belongs to that family. Converting would check the others, but not a value that is never converted.
+     *
+     * @param  string  $action  What was being done with the unit, for the message.
+     *
+     * @throws IncompatibleUnitException If the unit belongs to another family.
+     */
+    protected static function ensureInFamily(Unit $unit, string $action): void
+    {
+        if (static::familyOf($unit::class) !== static::familyOf(static::class)) {
+            throw new IncompatibleUnitException("Cannot $action ".$unit::class.' because it does not belong to '.static::familyOf(static::class).'.');
+        }
+    }
+
+    /**
      * Resolves a shorthand identifier or fully qualified class name to a unit class.
      *
      * Identifiers come from user input, so whitespace is normalized rather than matched

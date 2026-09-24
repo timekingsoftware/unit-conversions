@@ -119,10 +119,7 @@ trait Comparisons
      */
     protected static function extreme(int $direction, Unit $first, Unit ...$others): Unit
     {
-        // Comparing checks the family of the others, but a lone value is never compared.
-        if (static::familyOf($first::class) !== static::familyOf(static::class)) {
-            throw new IncompatibleUnitException('Cannot compare '.$first::class.' because it does not belong to '.static::familyOf(static::class).'.');
-        }
+        static::ensureInFamily($first, 'compare');
 
         $extreme = $first;
 

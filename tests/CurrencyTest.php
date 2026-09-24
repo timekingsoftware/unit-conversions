@@ -642,6 +642,16 @@ final class CurrencyTest extends FamilyTestCase
         $assertion();
     }
 
+    // A price times a quantity stays in its own currency, so there is no rate to ask for.
+    public function test_multiplies_an_amount_without_a_rate(): void
+    {
+        Currency::fake();
+
+        $this->assertSame(7.5, Currency::fromEuro(2.5)->multiply(3)->value);
+
+        Currency::assertNothingFetched();
+    }
+
     // Comparing converts, so it asks for rates like any conversion.
     public function test_compares_amounts_at_their_rates(): void
     {

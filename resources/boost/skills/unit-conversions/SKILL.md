@@ -71,6 +71,14 @@ Time::fromMinutes(90)->add(30)->value;                  // 120.0 minutes
 For `Temperature`, a `Unit` operand is a **difference, not a reading**, because the scales have an
 offset: `Temperature::fromCelsius(20)->add(new Fahrenheit(9))` is 25 °C, a 5 °C rise.
 
+**Scale with `multiply()`/`divide()`, and total with `sum()`/`average()`.** Don't reach into `->value`
+for these. `multiply(3)` and `divide(4)` keep the receiver's unit, and dividing by zero throws
+`DivisionByZeroError`. `divide()` given a unit of the same family returns a plain `float` ratio instead
+(`Length::fromKilometers(10)->divide(Length::fromMeters(500))` is `20.0`). That ratio is taken in the
+base unit, so temperatures divide in kelvin and fuel economy by economy. `Length::sum(...)` and
+`Length::average(...)` answer in the first value's unit, and unlike `add()` they take temperatures as
+readings, so an average of mixed scales comes out right.
+
 **Compare with the methods, never with `->value`.** Values in different units are different
 numbers, and even the same quantity picks up float rounding in a conversion.
 `isEqualTo()`, `isGreaterThan()`, `isGreaterThanOrEqualTo()`, `isLessThan()` and

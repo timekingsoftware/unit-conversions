@@ -79,6 +79,22 @@ final class TemperatureTest extends FamilyTestCase
         $this->assertTrue(Temperature::fromCelsius(31)->isGreaterThan(30));
     }
 
+    // Only in kelvin does a ratio not depend on the scale: 68 °F and 50 °F are 20 °C and 10 °C.
+    public function test_divides_readings_in_kelvin(): void
+    {
+        $this->assertUnitValue(293.15 / 283.15, Temperature::fromCelsius(20)->divide(Temperature::fromCelsius(10)));
+        $this->assertUnitValue(293.15 / 283.15, Temperature::fromFahrenheit(68)->divide(Temperature::fromFahrenheit(50)));
+    }
+
+    // 71.6 °F is 22 °C, but as the difference add() would take it, 39.8 °C.
+    public function test_sums_and_averages_readings_rather_than_differences(): void
+    {
+        $readings = [Temperature::fromCelsius(20), Temperature::fromFahrenheit(71.6)];
+
+        $this->assertUnitValue(21.0, Temperature::average(...$readings)->value);
+        $this->assertUnitValue(42.0, Temperature::sum(...$readings)->value);
+    }
+
     // Temperature overrides the default precision of two decimals.
     public function test_formats_temperatures_with_a_single_decimal_by_default(): void
     {

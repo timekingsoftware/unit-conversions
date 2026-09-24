@@ -6,6 +6,7 @@ namespace TimeKing\UnitConversions\Tests;
 
 use BadMethodCallException;
 use Closure;
+use DivisionByZeroError;
 use Illuminate\Support\Number;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -64,6 +65,9 @@ final class UnitTest extends TestCase
             'taking the smallest' => [fn () => Area::min(Area::fromHectares(1), new Meter(5))],
             // Nothing to compare a single value with, so its family is checked on its own.
             'taking the largest of one' => [fn () => Area::max(new Meter(5))],
+            'dividing by' => [fn () => Area::fromHectares(1)->divide(new Meter(5))],
+            'summing' => [fn () => Area::sum(Area::fromHectares(1), new Meter(5))],
+            'averaging one' => [fn () => Area::average(new Meter(5))],
         ];
     }
 
@@ -77,6 +81,17 @@ final class UnitTest extends TestCase
         return [
             'unknown unit' => [fn () => Area::from(1, 'parsec'), InvalidArgumentException::class],
             'unit from another family' => [fn () => Area::fromSquareMeters(1)->to(Meter::class), InvalidArgumentException::class],
+        ];
+    }
+
+    /**
+     * @return array<string, array{Closure}>
+     */
+    public static function divisionsByZero(): array
+    {
+        return [
+            'by the number zero' => [fn () => Area::fromHectares(1)->divide(0)],
+            'by a value of zero' => [fn () => Area::fromHectares(1)->divide(Area::fromSquareMeters(0))],
         ];
     }
 
@@ -325,6 +340,41 @@ final class UnitTest extends TestCase
         // The first of two equal values wins.
         $this->assertSame($hectare, Area::min($hectare, $larger, $same));
         $this->assertSame($same, Area::min($same, $hectare));
+    }
+
+    public function test_multiplies_and_divides_by_a_number_in_its_own_unit(): void
+    {
+        $doubled = Area::fromHectares(3)->multiply(2);
+        $quartered = Area::fromHectares(3)->divide(4);
+
+        $this->assertSame([Hectare::class, 6.0], [$doubled::class, $doubled->value]);
+        $this->assertSame([Hectare::class, 0.75], [$quartered::class, $quartered->value]);
+    }
+
+    // A square kilometer is 100 hectares, so it holds 50 hectares twice.
+    public function test_divides_by_another_value_into_a_plain_ratio(): void
+    {
+        $this->assertSame(2.0, Area::fromSquareKilometers(1)->divide(Area::fromHectares(50)));
+    }
+
+    #[DataProvider('divisionsByZero')]
+    public function test_refuses_to_divide_by_zero(Closure $division): void
+    {
+        $this->expectException(DivisionByZeroError::class);
+
+        $division();
+    }
+
+    public function test_sums_and_averages_values_in_the_first_ones_unit(): void
+    {
+        $values = [Area::fromHectares(1), Area::fromSquareMeters(5000), Area::fromHectares(1.5)];
+
+        $sum = Area::sum(...$values);
+        $average = Area::average(...$values);
+
+        $this->assertSame([Hectare::class, 3.0], [$sum::class, $sum->value]);
+        $this->assertSame([Hectare::class, 1.0], [$average::class, $average->value]);
+        $this->assertSame(1.0, Area::average(Area::fromHectares(1))->value);
     }
 
     public function test_rounds_to_the_units_own_precision_by_default(): void
