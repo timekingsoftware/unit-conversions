@@ -21,6 +21,7 @@ use TimeKing\UnitConversions\Currency\ChineseYuan;
 use TimeKing\UnitConversions\Currency\CzechKoruna;
 use TimeKing\UnitConversions\Currency\DanishKrone;
 use TimeKing\UnitConversions\Currency\Euro;
+use TimeKing\UnitConversions\Currency\Gold;
 use TimeKing\UnitConversions\Currency\HongKongDollar;
 use TimeKing\UnitConversions\Currency\HungarianForint;
 use TimeKing\UnitConversions\Currency\IcelandicKrona;
@@ -33,9 +34,12 @@ use TimeKing\UnitConversions\Currency\MexicanPeso;
 use TimeKing\UnitConversions\Currency\NewTaiwanDollar;
 use TimeKing\UnitConversions\Currency\NewZealandDollar;
 use TimeKing\UnitConversions\Currency\NorwegianKrone;
+use TimeKing\UnitConversions\Currency\Palladium;
 use TimeKing\UnitConversions\Currency\PhilippinePeso;
+use TimeKing\UnitConversions\Currency\Platinum;
 use TimeKing\UnitConversions\Currency\PolishZloty;
 use TimeKing\UnitConversions\Currency\RomanianLeu;
+use TimeKing\UnitConversions\Currency\Silver;
 use TimeKing\UnitConversions\Currency\SingaporeDollar;
 use TimeKing\UnitConversions\Currency\SouthAfricanRand;
 use TimeKing\UnitConversions\Currency\SouthKoreanWon;
@@ -88,6 +92,11 @@ final class CurrencyTest extends FamilyTestCase
         'THB' => 31.812,
         'TRY' => 6.2723,
         'TWD' => 30.178,
+        // The precious metals are served as dollars per troy ounce, and kept here the same way round as the rest.
+        'XAG' => 1 / 16.2756,
+        'XAU' => 1 / 1589.76,
+        'XPD' => 1 / 2074.79,
+        'XPT' => 1 / 830.34,
         'ZAR' => 16.2826,
     ];
 
@@ -209,6 +218,14 @@ final class CurrencyTest extends FamilyTestCase
             'new taiwan dollar code' => ['twd', NewTaiwanDollar::class],
             'new taiwan dollar name' => ['new_taiwan_dollar', NewTaiwanDollar::class],
             'new taiwan dollar plural' => ['new_taiwan_dollars', NewTaiwanDollar::class],
+            'silver code' => ['xag', Silver::class],
+            'silver name' => ['silver', Silver::class],
+            'gold code' => ['xau', Gold::class],
+            'gold name' => ['gold', Gold::class],
+            'palladium code' => ['xpd', Palladium::class],
+            'palladium name' => ['palladium', Palladium::class],
+            'platinum code' => ['xpt', Platinum::class],
+            'platinum name' => ['platinum', Platinum::class],
             'south african rand code' => ['zar', SouthAfricanRand::class],
             'south african rand name' => ['south_african_rand', SouthAfricanRand::class],
         ];
@@ -247,6 +264,10 @@ final class CurrencyTest extends FamilyTestCase
             'thai baht' => ['thb', ThaiBaht::class, 1, 1 / self::RATES['THB']],
             'turkish lira' => ['try', TurkishLira::class, 1, 1 / self::RATES['TRY']],
             'new taiwan dollar' => ['twd', NewTaiwanDollar::class, 1, 1 / self::RATES['TWD']],
+            'silver' => ['xag', Silver::class, 1, 1 / self::RATES['XAG']],
+            'gold' => ['xau', Gold::class, 1, 1 / self::RATES['XAU']],
+            'palladium' => ['xpd', Palladium::class, 1, 1 / self::RATES['XPD']],
+            'platinum' => ['xpt', Platinum::class, 1, 1 / self::RATES['XPT']],
             'south african rand' => ['zar', SouthAfricanRand::class, 1, 1 / self::RATES['ZAR']],
         ];
     }
@@ -480,6 +501,16 @@ final class CurrencyTest extends FamilyTestCase
 
         // The yen has no minor unit, so its precision is zero rather than the usual two.
         $this->assertSame('1,235 JPY', Currency::fromJapaneseYen(1234.7)->format(locale: 'en'));
+
+        // A troy ounce of a precious metal is worth so much that it shows four.
+        $this->assertSame('2.3205 XAU', Currency::fromGold(2.32051)->format(locale: 'en'));
+    }
+
+    // Per dollar, the feed rounds gold to 0.00023 troy ounces, two digits; per ounce it serves 1589.76.
+    public function test_asks_for_a_precious_metal_in_dollars_per_troy_ounce(): void
+    {
+        $this->assertUnitValue(1589.76, Currency::fromGold(1)->toUnitedStatesDollar()->value);
+        $this->assertSame(['https://api.frankfurter.dev/v2/rate/XAU/USD?date=2020-03-13'], FakeExchangeRates::$requests);
     }
 
     // -----------------

@@ -31,9 +31,10 @@ Three constraints are load-bearing. Break one and the failure is confusing rathe
    protected property defaults (`$factor`, `$symbol`, `$precision`) plus one conversion trait. If you
    feel the need for a constructor or a new property, you are solving the wrong problem — `__construct`
    is `final` on purpose.
-3. **Conversion always routes through the base unit.** `to()` calls `toBaseUnit()`, then
-   `$target::fromBase()`. There is no unit-to-unit shortcut and adding one would double the number of
-   constants to keep correct.
+3. **Conversion always routes through the base unit.** `to()` takes the value in the base unit
+   (`toBaseValue()`), then hands it to `$target::fromBase()`. Apart from returning a unit unchanged when
+   it is converted into its own unit, there is no unit-to-unit shortcut, and adding one would double
+   the number of constants to keep correct.
 
 ## Adding a unit to an existing family
 
@@ -163,6 +164,9 @@ worked example:
   nothing else. No trait and no `$factor`: the family implements `toBaseValue()`/`fromBaseValue()`
   once for all of them, because a rate is fetched rather than defined. Set `$precision = 0` where
   ISO 4217 gives the currency no minor unit, as it does for the yen, the won and the króna.
+- When one unit is worth far more than a dollar, as a troy ounce of a precious metal is, also set
+  `$pricedInDollars = true`. The feed rounds a rate to five decimals, which would leave gold at two
+  significant digits per dollar, so such a unit is asked for as the dollar price of one unit instead.
 - The identifiers are the lowercased code plus the name in **both** numbers — `'eur'`, `'euro'`,
   `'euros'` — and a `fromX()`/`toX()` pair of `@method` entries for each name. Use the plural English
   borrows along with the word where it has one: `'swedish_kronor'`, `'romanian_lei'`. Where English has
@@ -170,11 +174,12 @@ worked example:
 
 Only a currency api.frankfurter.dev publishes can be added — anything else has no rate to fetch. Its
 v2 API carries more than 160 currencies, and `/v2/currencies` is the list, with the name, symbol and
-date range of each. The package registers the euro, the 29 currencies the European Central Bank
-publishes a daily euro reference rate for, and the new Taiwan dollar. Add a currency beyond that when
-someone needs it, not for completeness: the feed also carries metals, special drawing rights,
-currencies pegged one to one to another, and currencies whose official rate is far from the one people
-actually trade at.
+date range of each, though check the start date against the feed itself: the metals start a day later
+than the list says. The package registers the euro, the 29 currencies the European Central Bank
+publishes a daily euro reference rate for, the new Taiwan dollar, and the four precious metals. Add a
+currency beyond that when someone needs it, not for completeness: the feed also carries special
+drawing rights, currencies pegged one to one to another, and currencies whose official rate is far
+from the one people actually trade at.
 
 `tests/FakeExchangeRates.php` stands in for the feed, so add the currency's rate for 2020-03-13 to the
 `RATES` constant in `tests/CurrencyTest.php` and write the expected value as `1 / self::RATES['XXX']`,

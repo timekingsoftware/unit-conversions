@@ -18,6 +18,7 @@ use TimeKing\UnitConversions\Currency\ChineseYuan;
 use TimeKing\UnitConversions\Currency\CzechKoruna;
 use TimeKing\UnitConversions\Currency\DanishKrone;
 use TimeKing\UnitConversions\Currency\Euro;
+use TimeKing\UnitConversions\Currency\Gold;
 use TimeKing\UnitConversions\Currency\HongKongDollar;
 use TimeKing\UnitConversions\Currency\HungarianForint;
 use TimeKing\UnitConversions\Currency\IcelandicKrona;
@@ -30,9 +31,12 @@ use TimeKing\UnitConversions\Currency\MexicanPeso;
 use TimeKing\UnitConversions\Currency\NewTaiwanDollar;
 use TimeKing\UnitConversions\Currency\NewZealandDollar;
 use TimeKing\UnitConversions\Currency\NorwegianKrone;
+use TimeKing\UnitConversions\Currency\Palladium;
 use TimeKing\UnitConversions\Currency\PhilippinePeso;
+use TimeKing\UnitConversions\Currency\Platinum;
 use TimeKing\UnitConversions\Currency\PolishZloty;
 use TimeKing\UnitConversions\Currency\RomanianLeu;
+use TimeKing\UnitConversions\Currency\Silver;
 use TimeKing\UnitConversions\Currency\SingaporeDollar;
 use TimeKing\UnitConversions\Currency\SouthAfricanRand;
 use TimeKing\UnitConversions\Currency\SouthKoreanWon;
@@ -109,6 +113,10 @@ use TypeError;
  * @method static TurkishLira fromTurkishLiras(float|int $value)
  * @method static NewTaiwanDollar fromNewTaiwanDollar(float|int $value)
  * @method static NewTaiwanDollar fromNewTaiwanDollars(float|int $value)
+ * @method static Silver fromSilver(float|int $value)
+ * @method static Gold fromGold(float|int $value)
+ * @method static Palladium fromPalladium(float|int $value)
+ * @method static Platinum fromPlatinum(float|int $value)
  * @method static SouthAfricanRand fromSouthAfricanRand(float|int $value)
  * @method Currency to(string $unit)
  * @method UnitedStatesDollar toUnitedStatesDollar()
@@ -165,6 +173,10 @@ use TypeError;
  * @method TurkishLira toTurkishLiras()
  * @method NewTaiwanDollar toNewTaiwanDollar()
  * @method NewTaiwanDollar toNewTaiwanDollars()
+ * @method Silver toSilver()
+ * @method Gold toGold()
+ * @method Palladium toPalladium()
+ * @method Platinum toPlatinum()
  * @method SouthAfricanRand toSouthAfricanRand()
  */
 abstract class Currency extends Unit
@@ -175,6 +187,13 @@ abstract class Currency extends Unit
      * @var class-string<Unit>
      */
     protected string $baseUnit = UnitedStatesDollar::class;
+
+    /**
+     * Whether the feed is asked for the dollar price of one unit, rather than for how much of it one
+     * dollar buys. The feed rounds a rate to five decimals, so for a unit worth far more than a dollar,
+     * such as a troy ounce of gold, only the price keeps its digits.
+     */
+    protected bool $pricedInDollars = false;
 
     /**
      * The day to convert for as `Y-m-d`, or null for the latest published rates.
@@ -420,22 +439,23 @@ abstract class Currency extends Unit
 
     protected function toBaseValue(float|int $value): float|int
     {
-        return $value / self::rate($this->symbol);
+        return $value / self::rate($this->symbol, $this->pricedInDollars);
     }
 
     protected function fromBaseValue(float|int $value): float|int
     {
-        return $value * self::rate($this->symbol);
+        return $value * self::rate($this->symbol, $this->pricedInDollars);
     }
 
     /**
      * The number of units of the given currency one dollar buys on the configured day.
      *
      * @param  string  $code  The ISO 4217 code of the currency, which is also its symbol.
+     * @param  bool  $pricedInDollars  Whether to ask the feed for the dollar price of one unit instead.
      *
      * @throws ExchangeRateException If the rate is not published or cannot be fetched.
      */
-    private static function rate(string $code): float
+    private static function rate(string $code, bool $pricedInDollars): float
     {
         $date = self::$date ?? 'latest';
 
@@ -444,7 +464,7 @@ abstract class Currency extends Unit
         }
 
         try {
-            return self::$rates[$date][$code] ??= self::$fake === null ? self::fetchRate($date, $code) : self::fakedRate($date, $code);
+            return self::$rates[$date][$code] ??= self::$fake === null ? self::fetchRate($date, $code, $pricedInDollars) : self::fakedRate($date, $code);
         } catch (ExchangeRateException $exception) {
             throw self::$failures[$date][$code] = $exception;
         }
@@ -473,12 +493,14 @@ abstract class Currency extends Unit
      * one instead, which is refused rather than passed off as that day's.
      *
      * @param  string  $date  The day to fetch for, or `latest` for the most recent publication.
+     * @param  bool  $pricedInDollars  Whether to ask for the dollar price of one unit, and invert it.
      *
      * @throws ExchangeRateException If the rate cannot be fetched or read, or is for another day.
      */
-    private static function fetchRate(string $date, string $code): float
+    private static function fetchRate(string $date, string $code, bool $pricedInDollars): float
     {
-        $url = self::ENDPOINT."/rate/USD/$code".($date === 'latest' ? '' : "?date=$date");
+        $pair = $pricedInDollars ? "$code/USD" : "USD/$code";
+        $url = self::ENDPOINT."/rate/$pair".($date === 'latest' ? '' : "?date=$date");
         $subject = $date === 'latest' ? "the latest $code exchange rate" : "the $code exchange rate for $date";
         $reason = '';
 
@@ -513,7 +535,7 @@ abstract class Currency extends Unit
             throw new ExchangeRateException("No $code exchange rate was published for $date.");
         }
 
-        return $rate;
+        return $pricedInDollars ? 1 / $rate : $rate;
     }
 
     // -----------------
@@ -551,6 +573,10 @@ abstract class Currency extends Unit
             'thb', 'thai_baht' => ThaiBaht::class,
             'try', 'turkish_lira', 'turkish_liras' => TurkishLira::class,
             'twd', 'new_taiwan_dollar', 'new_taiwan_dollars' => NewTaiwanDollar::class,
+            'xag', 'silver' => Silver::class,
+            'xau', 'gold' => Gold::class,
+            'xpd', 'palladium' => Palladium::class,
+            'xpt', 'platinum' => Platinum::class,
             'zar', 'south_african_rand' => SouthAfricanRand::class,
             default => null,
         };

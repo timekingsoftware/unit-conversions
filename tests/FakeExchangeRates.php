@@ -8,8 +8,9 @@ namespace TimeKing\UnitConversions\Tests;
  * A stream wrapper standing in for api.frankfurter.dev, registered over `https` for the length of
  * a test so the exchange rate path is covered without a request leaving the machine.
  *
- * It serves the rate for the code named at the end of the URL's path and nothing else, so a test
- * can assert that a conversion fetched the currency it was supposed to. A code that is not in
+ * It serves the rate for the currency the URL's pair names and nothing else, so a test can assert
+ * that a conversion fetched the currency it was supposed to. `$rates` holds how much of a currency
+ * one dollar buys; a pair asked for the other way round gets the inverse. A code that is not in
  * `$rates` answers without one, which is how the unreadable-response path is reached.
  */
 final class FakeExchangeRates
@@ -78,13 +79,26 @@ final class FakeExchangeRates
             return false;
         }
 
-        $code = basename((string) parse_url($path, PHP_URL_PATH));
-        $rate = self::$rates[$code] ?? null;
+        preg_match('#/rate/(\w+)/(\w+)$#', (string) parse_url($path, PHP_URL_PATH), $pair);
         parse_str((string) parse_url($path, PHP_URL_QUERY), $query);
+
+        $base = $pair[1] ?? '';
+        $quote = $pair[2] ?? '';
+
+        // Asked the other way round, as a precious metal is, the answer is the dollar price of one unit.
+        $rate = $base === 'USD' ? self::$rates[$quote] ?? null : self::inverse(self::$rates[$base] ?? null);
 
         $this->response = (string) json_encode($rate === null ? [] : ['date' => self::$answersFor ?? $query['date'] ?? null, 'rate' => $rate]);
 
         return true;
+    }
+
+    /**
+     * The dollar price of one unit, for a rate that says how much of it a dollar buys.
+     */
+    private static function inverse(mixed $rate): mixed
+    {
+        return is_float($rate) || is_int($rate) ? 1 / $rate : $rate;
     }
 
     public function stream_read(int $count): string

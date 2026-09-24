@@ -71,7 +71,10 @@ Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base uni
 `Currency` implements them on the *family* instead of per unit, because the factor is an exchange rate
 fetched from api.frankfurter.dev's v2 API (`/v2/rate/USD/{code}`, optional `?date=`) at conversion
 time — note v1 exists and carries only the 30 ECB currencies. Its units declare only their ISO code as
-`$symbol`. It also overrides `__call()`/`__callStatic()` as bare pass-throughs, only so their `@throws`
+`$symbol`, and a `$precision` where it differs. The four precious metals also set `$pricedInDollars`:
+the feed rounds rates to five decimals, which leaves a troy ounce of gold at two significant digits
+per dollar, so a metal is fetched as `/rate/XAU/USD` and inverted. `FakeExchangeRates` answers either
+direction from the same per-dollar rate. It also overrides `__call()`/`__callStatic()` as bare pass-throughs, only so their `@throws`
 can name `ExchangeRateException`: PHPStan takes the magic methods' exceptions from there, and without
 it, an app's `catch` for a missing rate is reported as dead code. Do not delete them as redundant, and do
 not move the exception up to `Unit`, where it would claim `Length` conversions can throw it.
