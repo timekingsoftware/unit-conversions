@@ -26,8 +26,9 @@ composer require timeking/unit-conversions
 
 Requires PHP 8.5 with the `intl` extension, and has no runtime dependencies. There is nothing to
 register: inside a Laravel application (11.28 or later) it picks up the locale set through
-`Illuminate\Support\Number` on its own, and outside of one it formats with intl's default locale. Only [`Currency`](#currency)
-reaches the network, and only when a currency is actually converted, which needs `allow_url_fopen`.
+`Illuminate\Support\Number` on its own, and outside of one it formats with intl's default locale.
+Only [`Currency`](#currency) reaches the network, and only when a currency is actually converted,
+which needs `allow_url_fopen`.
 
 ## Concepts
 
@@ -72,8 +73,8 @@ use TimeKing\UnitConversions\Length;
 use TimeKing\UnitConversions\Mass;
 use TimeKing\UnitConversions\Temperature;
 
-Mass::fromPounds(10)->toKilograms()->value;          // 4.5359237
-Mass::fromPounds(10)->to('kg')->value;               // 4.5359237
+Mass::fromPounds(10)->toKilograms()->value;          // 4.535923700000001, a float (see Notes)
+Mass::fromPounds(10)->to('kg')->value;               // the same
 Temperature::fromCelsius(20)->toFahrenheit()->value; // 68.0
 
 Length::fromKilometers(3)->toBaseUnit();             // Meter(3000.0)
@@ -111,7 +112,7 @@ Temperature::fromCelsius(20)->add(new Fahrenheit(9))->value; // 25.0 (°C) — a
 ```
 
 `round()` uses the unit's own precision unless you pass one, and rounds a tie away from zero, as
-`format()` does:
+`format()` does. A value that rounds to zero comes out as a plain zero, never as -0:
 
 ```php
 Mass::fromPounds(10)->toKilograms()->round()->value;   // 4.54
@@ -167,7 +168,7 @@ state, such as in tests.
 ```php
 Length::fromMeters(1234.5)->format(locale: 'nl');                       // "1.234,50 m"
 Length::fromMeters(1234.5)->format(locale: 'en');                       // "1,234.50 m"
-Length::fromKilometers(1234.5)->format(symbol: false, precision: 0, locale: 'en'); // "1,234"
+Length::fromKilometers(1234.5)->format(symbol: false, precision: 0, locale: 'en'); // "1,235"
 Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5 °C"
 
 (string) Length::fromKilometers(7.25);   // "7.25" — raw value, no formatting, no symbol
@@ -204,7 +205,7 @@ for the length of a callback only. Apart from them and the flush methods below, 
 Currency::useDate('2020-03-13');                        // anything DateTimeImmutable parses
 Currency::useDate(new DateTimeImmutable('2020-03-13')); // or a date object
 
-Currency::fromEuro(100)->toUnitedStatesDollar()->round()->value;   // 111.7, as published that day
+Currency::fromEuro(100)->toUnitedStatesDollar()->round()->value;   // 111.82, at the rate for that day
 
 Currency::useDate(null);   // back to the latest published rates
 
@@ -237,6 +238,11 @@ day's. That includes today until its rates are published, so leave the day unpin
 latest rates. Every registered currency is quoted on weekends and holidays from 2015 on, but many
 were not before then, so an older weekend or holiday may throw where the working day before it would
 not.
+
+Pinning a day makes a conversion repeatable, but not permanent. The feed blends several sources and
+can revise a past day's rate as it does, so the same day may convert slightly differently a year
+later: 100 euro on 2020-03-13 was once 111.70 dollars. Store the converted amount when it has to stay
+fixed, as on an invoice.
 
 ### Testing code that converts currencies
 
@@ -296,6 +302,12 @@ protected function tearDown(): void
 | No exchange rate for a currency and day, e.g. `Currency::withDate('1998-01-05', fn () => Currency::fromEuro(1)->toUnitedStatesDollar())`, or a failed request | `TimeKing\UnitConversions\Exceptions\ExchangeRateException` |
 | A day that cannot be parsed, e.g. `Currency::useDate('someday')` | `DateMalformedStringException` |
 
+The package's own three exceptions all implement `TimeKing\UnitConversions\Exceptions\UnitConversionException`,
+so one `catch` covers them. They also extend the standard exception for their kind of failure:
+`InvalidUnitException` and `IncompatibleUnitException` are `InvalidArgumentException`s, a wrong
+argument, and `ExchangeRateException` is a `RuntimeException`, a failure that depends on the day or
+the network.
+
 ## Notes
 
 - Identifiers are resolved **per family**, so the same shorthand can mean different things: `'m'` is a
@@ -324,8 +336,9 @@ protected function tearDown(): void
 
 ## Using it with an AI agent
 
-The package ships an agent skill at `resources/boost/skills/unit-conversions/SKILL.md`. If your project uses 
-[Laravel Boost](https://github.com/laravel/boost), this skill will be automatically available to you. Just run `php artisan boost:install` to install it.
+The package ships an agent skill at `resources/boost/skills/unit-conversions/SKILL.md`. If your
+project uses [Laravel Boost](https://github.com/laravel/boost), the skill is available to your agent
+automatically. Just run `php artisan boost:install` to install it.
 
 ## Adding a unit
 

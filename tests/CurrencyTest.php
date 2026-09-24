@@ -11,6 +11,7 @@ use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use TimeKing\UnitConversions\Currency;
 use TimeKing\UnitConversions\Currency\AustralianDollar;
 use TimeKing\UnitConversions\Currency\BrazilianReal;
@@ -44,6 +45,7 @@ use TimeKing\UnitConversions\Currency\ThaiBaht;
 use TimeKing\UnitConversions\Currency\TurkishLira;
 use TimeKing\UnitConversions\Currency\UnitedStatesDollar;
 use TimeKing\UnitConversions\Exceptions\ExchangeRateException;
+use TimeKing\UnitConversions\Exceptions\UnitConversionException;
 
 /**
  * An exchange rate is not a physical constant, so this class cannot pin one the way LengthTest
@@ -523,6 +525,19 @@ final class CurrencyTest extends FamilyTestCase
         }
 
         $this->assertSame([], FakeExchangeRates::$requests);
+    }
+
+    // A missing rate is a failure at runtime rather than a wrong argument, unlike the unit exceptions.
+    public function test_throws_a_rate_exception_an_app_can_catch_with_the_others_or_by_kind(): void
+    {
+        Currency::fake();
+
+        try {
+            Currency::fromEuro(10)->toUnitedStatesDollar();
+            $this->fail('Converting a currency the fake has no rate for should throw.');
+        } catch (UnitConversionException $exception) {
+            $this->assertInstanceOf(RuntimeException::class, $exception);
+        }
     }
 
     public function test_names_the_latest_rates_when_the_fake_has_none(): void
