@@ -7,7 +7,11 @@
 		"units",
 		"conversion",
 		"measurement",
-		"quantities"
+		"quantities",
+		"currency",
+		"exchange-rates",
+		"laravel",
+		"eloquent"
 	],
 	"homepage": "https://github.com/timekingsoftware/unit-conversions",
 	"authors": [
@@ -33,7 +37,7 @@
 		"phpunit/phpunit": "^13.2"
 	},
 	"conflict": {
-		"illuminate/support": "<11.28"
+		"illuminate/support": "<13.0"
 	},
 	"suggest": {
 		"illuminate/database": "To store units in Eloquent models with Casts\\AsUnit."

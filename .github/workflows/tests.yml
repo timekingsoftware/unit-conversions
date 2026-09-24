@@ -40,3 +40,24 @@ jobs:
 
             -   name: Run tests and require full coverage
                 run: composer coverage
+
+    Lowest:
+        name: Lowest dependencies
+        runs-on: ubuntu-latest
+        steps:
+            -   name: Checkout code
+                uses: actions/checkout@v4
+
+            -   name: Install PHP
+                uses: shivammathur/setup-php@v2
+                with:
+                    php-version: '8.5'
+                    extensions: intl, mbstring
+                    coverage: none
+
+            # The oldest versions composer.json allows, Laravel 13.0 included; Validate covers the newest.
+            -   name: Install the lowest dependencies
+                run: composer update --prefer-lowest --no-ansi --no-interaction --no-progress --prefer-dist
+
+            -   name: Run tests
+                run: ./vendor/bin/phpunit

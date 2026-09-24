@@ -404,6 +404,23 @@ final class CurrencyTest extends FamilyTestCase
         Currency::fromEuro(10)->toUnitedStatesDollar();
     }
 
+    // While the feed is down, each conversion would otherwise wait out a timeout of its own.
+    public function test_remembers_a_failed_fetch_until_the_rates_are_flushed(): void
+    {
+        FakeExchangeRates::$fails = true;
+
+        $first = $this->failureOf(fn () => Currency::fromEuro(10)->toUnitedStatesDollar());
+        $second = $this->failureOf(fn () => Currency::fromEuro(20)->toUnitedStatesDollar());
+
+        $this->assertSame($first, $second);
+        $this->assertCount(1, FakeExchangeRates::$requests);
+
+        Currency::flushRates();
+        $this->failureOf(fn () => Currency::fromEuro(10)->toUnitedStatesDollar());
+
+        $this->assertCount(2, FakeExchangeRates::$requests);
+    }
+
     public function test_names_the_latest_rates_when_no_day_is_pinned(): void
     {
         FakeExchangeRates::$fails = true;
@@ -670,5 +687,21 @@ final class CurrencyTest extends FamilyTestCase
         $this->expectExceptionMessage('Currency::fake() has to be called before its rates can be asserted.');
 
         Currency::assertNothingFetched();
+    }
+
+    // -----------------
+
+    /**
+     * The message of the rate exception the conversion throws, failing the test if it throws none.
+     */
+    private function failureOf(Closure $conversion): string
+    {
+        try {
+            $conversion();
+        } catch (ExchangeRateException $exception) {
+            return $exception->getMessage();
+        }
+
+        $this->fail('The conversion should have thrown an ExchangeRateException.');
     }
 }
