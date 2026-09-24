@@ -91,8 +91,18 @@ apps can catch them all at once. Each one also extends the standard exception fo
 `InvalidArgumentException` for a wrong unit, `RuntimeException` for a rate the feed cannot give. A new
 exception follows the same pattern.
 
+`Unit`'s arithmetic and comparisons live in two traits, `Concerns\Arithmetic` and
+`Concerns\Comparisons`. They exist only to keep `Unit` readable, and `@phpstan-require-extends Unit`
+keeps them off anything else. They are not conversion traits like `BaseUnit`/`SymmetricalUnit`: a unit
+never uses them itself. `ensureInFamily()` stays in `Unit`, because both traits need it for their
+static methods (`min()`/`max()`/`sum()`/`average()`): a lone value passed to one of those is never
+converted, so nothing else would check its family.
+
 `Temperature` overrides `amountInThisUnit()` so `add()`/`subtract()` treat a `Unit` operand as a
-temperature *difference* rather than an absolute reading.
+temperature *difference* rather than an absolute reading. `sum()`/`average()` deliberately don't chain
+`add()`: they convert every value with `to()`, as a reading, which is what makes an average of 20 °C and
+71.6 °F come out as 21 °C. A ratio (`divide()` by a unit) is taken in the base unit, like a comparison,
+so it doesn't depend on the scale.
 
 Comparisons (`compareTo()` and the `is*()` methods built on it, plus the static `min()`/`max()`)
 deliberately bypass `amountInThisUnit()`. They compare both sides in the family's base unit, so

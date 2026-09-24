@@ -111,6 +111,30 @@ For `Temperature` the operand is a **difference**, not a reading, because the sc
 Temperature::fromCelsius(20)->add(new Fahrenheit(9))->value; // 25.0 (°C) — a 9 °F rise is 5 °C
 ```
 
+`multiply()` and `divide()` scale a value by a plain number, in its own unit. Divided by another value
+of the same family, `divide()` returns the plain ratio between the two instead:
+
+```php
+Currency::fromEuro(2.5)->multiply(3)->value;                   // 7.5 (euro), no exchange rate needed
+Length::fromKilometers(10)->divide(4)->value;                  // 2.5 (km)
+Length::fromKilometers(10)->divide(Length::fromMeters(500));   // 20.0, a plain number
+```
+
+A ratio is taken in the family's base unit, as a comparison is, so it never depends on which units the
+two values are in. For temperatures that means kelvin, the only scale in which one temperature can be
+a multiple of another. Fuel economy divides by economy, so 5 l/100km is twice 10 l/100km. Dividing by
+zero throws `DivisionByZeroError`.
+
+`sum()` and `average()` combine any number of values, in the first one's unit:
+
+```php
+Length::sum(Length::fromKilometers(2), Length::fromMeters(500));            // Kilometer(2.5)
+Temperature::average(Temperature::fromCelsius(20), new Fahrenheit(71.6));   // Celsius(21.0)
+```
+
+Unlike `add()`, they take every temperature as a reading, which is what makes an average right: 71.6 °F
+is a reading of 22 °C, where `add()` would add it as a rise of 39.8 °C.
+
 `round()` uses the unit's own precision unless you pass one, and rounds a tie away from zero, as
 `format()` does. A value that rounds to zero comes out as a plain zero, never as -0:
 

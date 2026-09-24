@@ -67,4 +67,13 @@ final class FuelEconomyTest extends FamilyTestCase
 
         $this->assertSame($five, FuelEconomy::max($six, $five));
     }
+
+    // Dividing agrees with comparing: 5 l/100km is 20 km/l, twice the economy of 10 l/100km.
+    public function test_divides_by_economy_so_using_half_the_fuel_is_twice_as_much(): void
+    {
+        $five = new LiterPerHundredKilometers(5);
+
+        $this->assertUnitValue(2.0, $five->divide(new LiterPerHundredKilometers(10)));
+        $this->assertUnitValue(2.0, $five->divide(new KilometerPerLiter(10)));
+    }
 }
