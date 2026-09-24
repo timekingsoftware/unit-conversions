@@ -25,7 +25,7 @@ composer require timeking/unit-conversions
 ```
 
 Requires PHP 8.5 with the `intl` extension, and has no runtime dependencies. There is nothing to
-register: inside a Laravel application (11.28 or later) it picks up the locale set through
+register: inside a Laravel application (Laravel 13 or later) it picks up the locale set through
 `Illuminate\Support\Number` on its own, and outside of one it formats with intl's default locale.
 Only [`Currency`](#currency) reaches the network, and only when a currency is actually converted,
 which needs `allow_url_fopen`.
@@ -37,8 +37,9 @@ which needs `allow_url_fopen`.
 - A **unit** is a final class inside the family's namespace, e.g.
   `TimeKing\UnitConversions\Length\Kilometer`. An instance holds a single `float` in `$value`,
   expressed in that unit.
-- Instances are **immutable**. Every conversion and modifier call returns a new instance; nothing is
-  mutated.
+- Instances are **immutable**. Conversions and modifiers never change a value; they return a new
+  instance, or the same one when there is nothing to change, as when converting a unit into its own
+  unit.
 - Conversions always go through the family's base unit, so any unit can convert to any other unit of
   the same family. Mixing families throws an exception.
 
@@ -285,10 +286,12 @@ Currency::withDate('2020-03-13', fn () => Currency::fromEuro(100)->toUnitedState
 Rates are fetched over HTTPS the first time a currency is converted — one request per currency, asking
 only for the one being converted — and then kept for the life of the process. The request goes through
 `file_get_contents()`, so PHP's `allow_url_fopen` has to be on. When a request fails, the exception
-message carries PHP's own reason, such as a 404 or that setting being off.
+message carries PHP's own reason, such as a 404 or that setting being off. A failed fetch is
+remembered too. While the feed is down, only the first conversion of a currency waits for it, and the
+rest fail at once with the same reason instead of each waiting out a timeout of their own.
 
 ```php
-Currency::flushRates();   // forget the rates fetched so far
+Currency::flushRates();   // forget the rates fetched so far, and any fetches that failed
 Currency::flushState();   // that, and back to the latest rates: the family as a fresh process has it
 ```
 

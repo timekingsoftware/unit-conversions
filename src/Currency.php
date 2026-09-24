@@ -192,6 +192,14 @@ abstract class Currency extends Unit
     private static array $rates = [];
 
     /**
+     * The fetches that failed so far, keyed like the rates. While the feed is down, a conversion
+     * then fails at once instead of waiting out another timeout. Forgotten along with the rates.
+     *
+     * @var array<string, array<string, ExchangeRateException>>
+     */
+    private static array $failures = [];
+
+    /**
      * The rates `fake()` stands in for the feed with, or null while conversions use the feed.
      *
      * @var array<string, float|int|array<string, float|int>>|null
@@ -251,11 +259,12 @@ abstract class Currency extends Unit
     }
 
     /**
-     * Forgets every rate fetched so far, so the next conversion fetches again.
+     * Forgets every rate fetched so far, and every fetch that failed, so the next conversion fetches again.
      */
     public static function flushRates(): void
     {
         self::$rates = [];
+        self::$failures = [];
     }
 
     /**
@@ -430,7 +439,15 @@ abstract class Currency extends Unit
     {
         $date = self::$date ?? 'latest';
 
-        return self::$rates[$date][$code] ??= self::$fake === null ? self::fetchRate($date, $code) : self::fakedRate($date, $code);
+        if (isset(self::$failures[$date][$code])) {
+            throw new ExchangeRateException(self::$failures[$date][$code]->getMessage(), previous: self::$failures[$date][$code]);
+        }
+
+        try {
+            return self::$rates[$date][$code] ??= self::$fake === null ? self::fetchRate($date, $code) : self::fakedRate($date, $code);
+        } catch (ExchangeRateException $exception) {
+            throw self::$failures[$date][$code] = $exception;
+        }
     }
 
     /**

@@ -13,8 +13,9 @@ unit. This file is the part that is easy to get wrong.
 ## The model
 
 Three levels: `Unit` (abstract) → family (`Length`, abstract) → unit (`Meter`, final). An
-instance holds one `readonly float $value`, expressed in its own unit, and is immutable: every
-conversion and every modifier returns a new instance.
+instance holds one `readonly float $value`, expressed in its own unit, and is immutable. Conversions
+and modifiers never change it: they return a new instance, or the same one when converting a unit
+into its own unit.
 
 Thirteen families: `Area`, `Currency`, `Energy`, `Frequency`, `FuelEconomy`, `Length`, `Mass`,
 `Power`, `Pressure`, `Speed`, `Temperature`, `Time`, `Volume`.
@@ -104,7 +105,8 @@ point of display, never in an intermediate step.
 **`Currency` fetches its rates.** It is the only family that reaches the network: the first
 conversion of a currency requests its rate from api.frankfurter.dev over HTTPS, through
 `file_get_contents()` (so `allow_url_fopen` must be on), and the rate is then held for the life of
-the process. Thirty-one currencies are registered, with
+the process. A failed fetch is held too, so an outage costs one timeout rather than one per
+conversion, and `flushRates()` forgets both. Thirty-one currencies are registered, with
 `UnitedStatesDollar` as the base unit: the euro, the 29 currencies with an ECB euro reference rate,
 and the new Taiwan dollar. `docs/units.md` lists them. They are named after the currency rather than
 its code (`SwedishKrona`, not `Sek`), and identified by the ISO 4217 code (`'sek'`) or the name in
@@ -117,7 +119,7 @@ Currency::fromEuro(100)->toUnitedStatesDollar();  // at the latest published rat
 Currency::useDate('2020-03-13');                  // pin every conversion to one day
 Currency::useDate(null);                          // back to the latest
 Currency::withDate('2020-03-13', fn () => ...);   // pin a day for one callback only
-Currency::flushRates();                           // drop what has been fetched
+Currency::flushRates();                           // drop what has been fetched, and failed
 Currency::flushState();                           // both: back to latest, nothing fetched
 ```
 

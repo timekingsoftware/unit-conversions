@@ -26,9 +26,10 @@ vendor/bin/phpunit --filter=test_converts_a_unit_to_the_base_unit
 
 PHP 8.5 with `intl`. No runtime dependencies: `format()` uses `NumberFormatter` directly and only
 reaches for `Illuminate\Support\Number::defaultLocale()` when that class happens to be loadable, so a
-Laravel application's `Number::useLocale()`/`withLocale()` still carries into it. `defaultLocale()`
-arrived in Laravel 11.28, while the class is older, which is why composer.json conflicts with
-`illuminate/support` below it.
+Laravel application's `Number::useLocale()`/`withLocale()` still carries into it. The oldest Laravel
+supported is 13, which composer.json enforces by conflicting with `illuminate/support` below it. CI's
+"Lowest dependencies" job installs the oldest versions composer.json allows, so anything that needs a
+newer Laravel fails there.
 
 `src/Casts/AsUnit.php` implements Laravel's `CastsAttributes`, but only a model that uses it ever loads
 it, so it adds no runtime dependency either. `illuminate/database` is a dev dependency for its tests and
@@ -76,6 +77,7 @@ it, an app's `catch` for a missing rate is reported as dead code. Do not delete 
 not move the exception up to `Unit`, where it would claim `Length` conversions can throw it.
 `CurrencyTest` catches the exception around a magic conversion, so `composer stan` fails if they go.
 Beyond that, `useDate()`/`withDate()`, `flushRates()`/`flushState()`, a process-lifetime rate cache
+(which remembers failed fetches too, so an outage costs one timeout rather than one per conversion)
 and the test fake (`fake()` plus `assertFetched()`/`assertNotFetched()`/`assertNothingFetched()`) are
 the whole of its extra API. That state is static, so it outlives a request under Octane: anything
 added to it must be reset by `flushState()`. The assertions are the only reference `src/` makes to
