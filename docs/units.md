@@ -74,13 +74,23 @@ Base unit: `UnitedStatesDollar`
 | `ThaiBaht` | `fromThaiBaht()` | `thb`, `thai_baht` | `THB` | 1990-12-31 |
 | `TurkishLira` | `fromTurkishLira()`, `fromTurkishLiras()` | `try`, `turkish_lira`, `turkish_liras` | `TRY` | 1996-04-16 |
 | `NewTaiwanDollar` | `fromNewTaiwanDollar()`, `fromNewTaiwanDollars()` | `twd`, `new_taiwan_dollar`, `new_taiwan_dollars` | `TWD` | 1981-01-02 |
+| `Silver` | `fromSilver()` | `xag`, `silver` | `XAG` | 1999-01-06 |
+| `Gold` | `fromGold()` | `xau`, `gold` | `XAU` | 1999-01-06 |
+| `Palladium` | `fromPalladium()` | `xpd`, `palladium` | `XPD` | 2000-04-21 |
+| `Platinum` | `fromPlatinum()` | `xpt`, `platinum` | `XPT` | 1999-01-06 |
 | `SouthAfricanRand` | `fromSouthAfricanRand()` | `zar`, `south_african_rand` | `ZAR` | 1987-01-02 |
 
 Rates are fetched when a currency is converted, as the [README](../README.md#currency) describes.
 The package registers the euro, the 29 currencies the European Central Bank publishes a daily euro
-reference rate for, and the new Taiwan dollar, which is one of the most traded currencies outside that
-set. The feed carries more than 160, and [adding another](../CONTRIBUTING.md#adding-a-currency) is a
-small change.
+reference rate for, the new Taiwan dollar, which is one of the most traded currencies outside that
+set, and four precious metals. The feed carries more than 160, and
+[adding another](../CONTRIBUTING.md#adding-a-currency) is a small change.
+
+The metals are counted in troy ounces (31.1034768 g), as their ISO 4217 codes are, and format with
+four decimals, since an ounce of gold is worth thousands of dollars. Per dollar, the feed would round
+gold to two significant digits (0.00023 ounces), so the package asks for each metal's price in dollars
+instead, which the feed gives in full. Gold, silver and platinum start a day after `/v2/currencies`
+says they do, and in their early years skip even the odd weekday.
 
 **Rates since** is the first day the feed quotes a currency in the unit its class stands for, as of
 September 2026. None of these currencies has an end date. For most of them, the first day is where the
@@ -99,8 +109,10 @@ before that in the new unit. To convert an amount in old lira or old pesos, divi
 by a thousand first.
 
 A day with no rate of its own throws as well, rather than taking an earlier day's. From 2015 on, every
-currency here is quoted every day, weekends and holidays included. Before that, many skip weekends and
-holidays, so an older weekend or holiday may throw where the working day before it would not.
+currency here is quoted every day, weekends and holidays included, except platinum and palladium,
+which are never quoted on a weekend, so pinning a Saturday or Sunday throws for them. Before 2015,
+many currencies skip weekends and holidays, so an older weekend or holiday may throw where the working
+day before it would not.
 
 ## Energy
 

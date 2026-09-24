@@ -251,10 +251,11 @@ conversion only means something for a given day. It converts through the exchang
 [Frankfurter](https://frankfurter.dev)'s v2 API, which blends the rates of several central banks and
 carries more than 160 currencies.
 
-Thirty-one of them are registered, with `UnitedStatesDollar` as the base unit: the euro, the 29
-currencies the European Central Bank publishes a daily euro reference rate for, and the new Taiwan
-dollar. [`docs/units.md`](docs/units.md#currency) lists them, with how far back each one's rates go.
-Adding another is [a small change](CONTRIBUTING.md#adding-a-currency).
+Thirty-five of them are registered, with `UnitedStatesDollar` as the base unit: the euro, the 29
+currencies the European Central Bank publishes a daily euro reference rate for, the new Taiwan
+dollar, and four precious metals, `Gold`, `Silver`, `Platinum` and `Palladium`, each counted in troy
+ounces as their ISO 4217 codes are. [`docs/units.md`](docs/units.md#currency) lists them, with how far
+back each one's rates go. Adding another is [a small change](CONTRIBUTING.md#adding-a-currency).
 
 ```php
 use TimeKing\UnitConversions\Currency;
@@ -307,9 +308,9 @@ Queue::before(fn () => Currency::flushState());
 How far back a currency goes is its own — the feed carries a start date per code — and a day before
 it throws. So does any other day the feed has no rate of its own for, rather than borrowing an earlier
 day's. That includes today until its rates are published, so leave the day unpinned to convert at the
-latest rates. Every registered currency is quoted on weekends and holidays from 2015 on, but many
-were not before then, so an older weekend or holiday may throw where the working day before it would
-not.
+latest rates. Every registered currency is quoted on weekends and holidays from 2015 on, except
+platinum and palladium, which are never quoted on a weekend. Before 2015 many were not, so an older
+weekend or holiday may throw where the working day before it would not.
 
 Pinning a day makes a conversion repeatable, but not permanent. The feed blends several sources and
 can revise a past day's rate as it does, so the same day may convert slightly differently a year

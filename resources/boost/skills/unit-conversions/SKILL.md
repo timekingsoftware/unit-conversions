@@ -106,9 +106,11 @@ point of display, never in an intermediate step.
 conversion of a currency requests its rate from api.frankfurter.dev over HTTPS, through
 `file_get_contents()` (so `allow_url_fopen` must be on), and the rate is then held for the life of
 the process. A failed fetch is held too, so an outage costs one timeout rather than one per
-conversion, and `flushRates()` forgets both. Thirty-one currencies are registered, with
+conversion, and `flushRates()` forgets both. Thirty-five currencies are registered, with
 `UnitedStatesDollar` as the base unit: the euro, the 29 currencies with an ECB euro reference rate,
-and the new Taiwan dollar. `docs/units.md` lists them. They are named after the currency rather than
+the new Taiwan dollar, and four precious metals (`Gold`, `Silver`, `Platinum`, `Palladium`, identified
+as `'xau'`/`'gold'` and so on). A metal is counted in **troy ounces**, not grams or kilograms, and
+formats with four decimals. `docs/units.md` lists them. They are named after the currency rather than
 its code (`SwedishKrona`, not `Sek`), and identified by the ISO 4217 code (`'sek'`) or the name in
 either number (`'swedish_krona'`, `'swedish_kronor'`). Yen, yuan, won, baht, rand, ringgit and rupiah
 have no separate plural. A failed request or a day with no published rate throws
@@ -146,8 +148,8 @@ Currency::assertNothingFetched();
 Rates come from api.frankfurter.dev's v2 API, which blends several central banks and carries more
 than 160 currencies. How far back each one goes differs — the Rates since column in `docs/units.md` —
 and a day before that throws. So does a day with no rate of its own: today until its rates are
-published (leave the day unpinned for the latest rates instead), and many weekends and holidays
-before 2015. Before 1981 for `IcelandicKrona`, 1995 for
+published (leave the day unpinned for the latest rates instead), many weekends and holidays before
+2015, and every weekend for platinum and palladium. Before 1981 for `IcelandicKrona`, 1995 for
 `PolishZloty` and mid-2005 for `RomanianLeu`, the feed quotes the currency those replaced, so never
 pin a day that early for them. The feed can also revise a past day's rate, so a pinned day is
 repeatable but not permanent: store the converted amount where it must stay fixed, such as on an
