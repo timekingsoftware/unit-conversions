@@ -7,14 +7,17 @@ namespace TimeKing\UnitConversions\Tests;
 use BadMethodCallException;
 use Closure;
 use Illuminate\Support\Number;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use Throwable;
 use TimeKing\UnitConversions\Area;
 use TimeKing\UnitConversions\Area\Hectare;
 use TimeKing\UnitConversions\Area\SquareKilometer;
 use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
 use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
+use TimeKing\UnitConversions\Exceptions\UnitConversionException;
 use TimeKing\UnitConversions\Length\Meter;
 use TimeKing\UnitConversions\Volume;
 use TimeKing\UnitConversions\Volume\GallonUs;
@@ -61,6 +64,19 @@ final class UnitTest extends TestCase
             'taking the smallest' => [fn () => Area::min(Area::fromHectares(1), new Meter(5))],
             // Nothing to compare a single value with, so its family is checked on its own.
             'taking the largest of one' => [fn () => Area::max(new Meter(5))],
+        ];
+    }
+
+    /**
+     * Each call provokes one of the package's own exceptions, and the standard exception it extends.
+     *
+     * @return array<string, array{Closure, class-string<Throwable>}>
+     */
+    public static function packageFailures(): array
+    {
+        return [
+            'unknown unit' => [fn () => Area::from(1, 'parsec'), InvalidArgumentException::class],
+            'unit from another family' => [fn () => Area::fromSquareMeters(1)->to(Meter::class), InvalidArgumentException::class],
         ];
     }
 
@@ -162,6 +178,20 @@ final class UnitTest extends TestCase
     public function test_formats_the_value_without_its_symbol(): void
     {
         $this->assertSame('10', Area::fromHectares(10)->format(symbol: false, precision: 0, locale: 'en'));
+    }
+
+    // Rounded to zero from below, a float keeps its sign, and "-0.00" is not a value anyone means.
+    public function test_formats_a_value_that_rounds_to_zero_without_a_minus_sign(): void
+    {
+        $this->assertSame('0.00 ha', Area::fromHectares(-0.001)->format(locale: 'en'));
+        $this->assertSame('0', Area::fromHectares(-0.4)->format(symbol: false, precision: 0, locale: 'en'));
+        $this->assertSame('-0.01 ha', Area::fromHectares(-0.005)->format(locale: 'en'));
+    }
+
+    public function test_rounds_a_value_to_zero_without_a_minus_sign(): void
+    {
+        $this->assertSame('0', (string) Area::fromHectares(-0.001)->round());
+        $this->assertSame('-0.01', (string) Area::fromHectares(-0.005)->round());
     }
 
     // intl rounds a tie to even by default, which would print 2.5 as "2" where round() gives 3.
@@ -311,6 +341,23 @@ final class UnitTest extends TestCase
         $this->expectException(IncompatibleUnitException::class);
 
         $call();
+    }
+
+    /**
+     * One interface catches everything the package throws of its own, and each also extends the
+     * standard exception for its kind of failure.
+     *
+     * @param  class-string<Throwable>  $parent
+     */
+    #[DataProvider('packageFailures')]
+    public function test_throws_exceptions_an_app_can_catch_together_or_by_kind(Closure $call, string $parent): void
+    {
+        try {
+            $call();
+            $this->fail('The call should have thrown.');
+        } catch (UnitConversionException $exception) {
+            $this->assertInstanceOf($parent, $exception);
+        }
     }
 
     #[DataProvider('unmappedMagicMethods')]

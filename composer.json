@@ -31,6 +31,9 @@
 		"phpstan/phpstan": "^2.0",
 		"phpunit/phpunit": "^13.2"
 	},
+	"conflict": {
+		"illuminate/support": "<11.28"
+	},
 	"autoload": {
 		"psr-4": {
 			"TimeKing\\UnitConversions\\": "src/"

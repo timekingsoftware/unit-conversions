@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace TimeKing\UnitConversions\Tests;
 
 use Closure;
+use DateMalformedStringException;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use TimeKing\UnitConversions\Currency;
 use TimeKing\UnitConversions\Currency\AustralianDollar;
 use TimeKing\UnitConversions\Currency\BrazilianReal;
@@ -43,6 +45,7 @@ use TimeKing\UnitConversions\Currency\ThaiBaht;
 use TimeKing\UnitConversions\Currency\TurkishLira;
 use TimeKing\UnitConversions\Currency\UnitedStatesDollar;
 use TimeKing\UnitConversions\Exceptions\ExchangeRateException;
+use TimeKing\UnitConversions\Exceptions\UnitConversionException;
 
 /**
  * An exchange rate is not a physical constant, so this class cannot pin one the way LengthTest
@@ -489,14 +492,52 @@ final class CurrencyTest extends FamilyTestCase
     }
 
     // The feed would serve this rate, so the message is what shows the conversion never reached it.
+    // A day is read the way useDate() reads one, so it matches however it is written.
+    public function test_matches_a_faked_day_however_it_is_written(): void
+    {
+        Currency::fake(['GBP' => ['13 March 2020' => 0.8, '2020-3-14' => 0.5]]);
+
+        $this->assertUnitValue(10.0, Currency::fromBritishPound(8)->toUnitedStatesDollar()->value);
+        $this->assertUnitValue(16.0, Currency::withDate('2020-03-14', fn () => Currency::fromBritishPound(8)->toUnitedStatesDollar())->value);
+
+        Currency::assertFetched('GBP', '2020-3-13');
+        Currency::assertNotFetched('GBP', 'March 15, 2020');
+    }
+
+    public function test_refuses_a_faked_day_it_cannot_read(): void
+    {
+        $this->expectException(DateMalformedStringException::class);
+
+        Currency::fake(['EUR' => ['someday' => 0.9]]);
+    }
+
+    // Caught the way an app would, which PHPStan only accepts because Currency declares the exception
+    // on its magic methods.
     public function test_throws_for_a_currency_the_fake_has_no_rate_for(): void
     {
         Currency::fake();
 
-        $this->expectException(ExchangeRateException::class);
-        $this->expectExceptionMessageIs('No EUR exchange rate was faked for 2020-03-13.');
+        try {
+            Currency::fromEuro(10)->toUnitedStatesDollar();
+            $this->fail('Converting a currency the fake has no rate for should throw.');
+        } catch (ExchangeRateException $exception) {
+            $this->assertSame('No EUR exchange rate was faked for 2020-03-13.', $exception->getMessage());
+        }
 
-        Currency::fromEuro(10)->toUnitedStatesDollar();
+        $this->assertSame([], FakeExchangeRates::$requests);
+    }
+
+    // A missing rate is a failure at runtime rather than a wrong argument, unlike the unit exceptions.
+    public function test_throws_a_rate_exception_an_app_can_catch_with_the_others_or_by_kind(): void
+    {
+        Currency::fake();
+
+        try {
+            Currency::fromEuro(10)->toUnitedStatesDollar();
+            $this->fail('Converting a currency the fake has no rate for should throw.');
+        } catch (UnitConversionException $exception) {
+            $this->assertInstanceOf(RuntimeException::class, $exception);
+        }
     }
 
     public function test_names_the_latest_rates_when_the_fake_has_none(): void

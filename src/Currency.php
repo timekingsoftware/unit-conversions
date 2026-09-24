@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TimeKing\UnitConversions;
 
+use BadMethodCallException;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -41,6 +42,9 @@ use TimeKing\UnitConversions\Currency\ThaiBaht;
 use TimeKing\UnitConversions\Currency\TurkishLira;
 use TimeKing\UnitConversions\Currency\UnitedStatesDollar;
 use TimeKing\UnitConversions\Exceptions\ExchangeRateException;
+use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
+use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
+use TypeError;
 
 /**
  * Money, converted through the exchange rates published by api.frankfurter.dev, which blends the
@@ -275,9 +279,10 @@ abstract class Currency extends Unit
      * Replaces the feed with the given rates, for tests. Until `flushState()`, nothing reaches the
      * network, and a currency or day without a rate here throws as a real one without a rate does.
      *
-     * @param  array<string, float|int|array<string, float|int>>  $rates  How much of each currency, by ISO code, one dollar buys: a single rate for every day, or rates by `Y-m-d` day and `latest`.
+     * @param  array<string, float|int|array<string, float|int>>  $rates  How much of each currency, by ISO code, one dollar buys: a single rate for every day, or rates by day, in any form `useDate()` reads, and `latest`.
      *
      * @throws InvalidArgumentException If a rate is not more than zero.
+     * @throws DateMalformedStringException If a day cannot be parsed.
      */
     public static function fake(array $rates = []): void
     {
@@ -288,6 +293,10 @@ abstract class Currency extends Unit
                 if ($value <= 0) {
                     throw new InvalidArgumentException("The faked $code exchange rate has to be more than zero.");
                 }
+            }
+
+            if (is_array($rate)) {
+                $rates[$code] = array_combine(array_map(self::day(...), array_keys($rate)), $rate);
             }
         }
 
@@ -300,20 +309,28 @@ abstract class Currency extends Unit
     /**
      * Asserts that a conversion asked the fake for the currency, on the given day or on any.
      *
-     * @param  string|null  $date  A `Y-m-d` day, `latest`, or null for any day.
+     * @param  string|null  $date  A day in any form `useDate()` reads, `latest`, or null for any day.
+     *
+     * @throws DateMalformedStringException If the day cannot be parsed.
      */
     public static function assertFetched(string $code, ?string $date = null): void
     {
+        $date = $date === null ? null : self::day($date);
+
         Assert::assertNotEmpty(self::recorded($code, $date), self::describe($code, $date).' was not fetched. '.self::fetchedSoFar());
     }
 
     /**
      * Asserts that no conversion asked the fake for the currency, on the given day or on any.
      *
-     * @param  string|null  $date  A `Y-m-d` day, `latest`, or null for any day.
+     * @param  string|null  $date  A day in any form `useDate()` reads, `latest`, or null for any day.
+     *
+     * @throws DateMalformedStringException If the day cannot be parsed.
      */
     public static function assertNotFetched(string $code, ?string $date = null): void
     {
+        $date = $date === null ? null : self::day($date);
+
         Assert::assertEmpty(self::recorded($code, $date), self::describe($code, $date).' was fetched.');
     }
 
@@ -334,6 +351,16 @@ abstract class Currency extends Unit
         return array_values(array_filter(self::$fetched, static fn (array $fetched): bool => ($code === null || $fetched[0] === strtoupper($code)) && ($date === null || $fetched[1] === $date)));
     }
 
+    /**
+     * A day as rates are keyed by it: `Y-m-d`, or `latest`.
+     *
+     * @throws DateMalformedStringException If the day cannot be parsed.
+     */
+    private static function day(string $day): string
+    {
+        return $day === 'latest' ? $day : new DateTimeImmutable($day)->format('Y-m-d');
+    }
+
     private static function describe(string $code, ?string $date): string
     {
         return match ($date) {
@@ -348,6 +375,36 @@ abstract class Currency extends Unit
         $fetched = array_map(static fn (array $fetched): string => self::describe(...$fetched), self::$fetched);
 
         return 'Fetched: '.($fetched === [] ? 'nothing' : implode(', ', $fetched)).'.';
+    }
+
+    // -----------------
+
+    /**
+     * Here only for its `@throws`: PHPStan takes the magic methods' exceptions from this docblock,
+     * and without the rate exception it calls an app's `catch` for one dead code.
+     *
+     * @param  array<int, mixed>  $parameters
+     *
+     * @throws ExchangeRateException|InvalidUnitException|IncompatibleUnitException
+     * @throws BadMethodCallException If the name maps to no unit.
+     * @throws TypeError If the value passed to a magic from method is not a number.
+     */
+    public static function __callStatic(string $name, array $parameters = []): Unit
+    {
+        return parent::__callStatic($name, $parameters);
+    }
+
+    /**
+     * Here only for its `@throws`, as `__callStatic()` is.
+     *
+     * @param  array<int, mixed>  $parameters
+     *
+     * @throws ExchangeRateException|InvalidUnitException|IncompatibleUnitException
+     * @throws BadMethodCallException If the name maps to no unit.
+     */
+    public function __call(string $name, array $parameters = []): Unit
+    {
+        return parent::__call($name, $parameters);
     }
 
     // -----------------

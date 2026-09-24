@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace TimeKing\UnitConversions\Exceptions;
 
-use Exception;
+use InvalidArgumentException;
 
-class InvalidUnitException extends Exception
+class InvalidUnitException extends InvalidArgumentException implements UnitConversionException
 {
     //
 }

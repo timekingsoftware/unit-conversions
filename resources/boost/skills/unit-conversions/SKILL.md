@@ -117,7 +117,8 @@ That state is static, so under Octane or a queue worker it outlives the request 
 `withDate()` to `useDate()` there, and call `Currency::flushState()` as each request or job starts.
 
 **In tests, fake the rates; never let a test reach the network.** `Currency::fake()` takes how much
-of each currency one dollar buys, as one rate for every day or rates by `Y-m-d` day and `latest`. A
+of each currency one dollar buys, as one rate for every day or rates by day (in any form `useDate()`
+reads) and `latest`. A
 currency or day it has no rate for throws `Exceptions\ExchangeRateException`, which is also how to
 test the handling of a missing rate. The fake is static like the rest, so the project's base
 `TestCase` should call `Currency::flushState()` in `tearDown()`.
@@ -138,7 +139,9 @@ and a day before that throws. So does a day with no rate of its own: today until
 published (leave the day unpinned for the latest rates instead), and many weekends and holidays
 before 2015. Before 1981 for `IcelandicKrona`, 1995 for
 `PolishZloty` and mid-2005 for `RomanianLeu`, the feed quotes the currency those replaced, so never
-pin a day that early for them. Never quote a `Currency` conversion as a real-time or dealable rate,
+pin a day that early for them. The feed can also revise a past day's rate, so a pinned day is
+repeatable but not permanent: store the converted amount where it must stay fixed, such as on an
+invoice, rather than converting again later. Never quote a `Currency` conversion as a real-time or dealable rate,
 and never use it for amounts that have to balance — the value is the same `float` as everywhere
 else in the package.
 
@@ -156,7 +159,8 @@ Length::fromMeters(1234.5)->format(symbol: false, locale: 'nl');  // "1.234,50"
 ```
 
 `round()` uses the unit's own precision unless you pass one. Both it and `format()` round a tie away
-from zero, so at precision 0 `2.5` formats as `"3"` and rounds to `3.0`.
+from zero, so at precision 0 `2.5` formats as `"3"` and rounds to `3.0`, and neither leaves a
+minus sign on a value that rounds to zero.
 
 ## Exceptions
 
@@ -168,3 +172,7 @@ from zero, so at precision 0 `2.5` formats as `"3"` and rounds to `3.0`.
 | A non-numeric value passed to `fromX()` | `TypeError` |
 | No exchange rate for a currency and day, or a failed request (the message says why) | `Exceptions\ExchangeRateException` |
 | A day `useDate()` or `withDate()` cannot parse | `DateMalformedStringException` |
+
+The package's own three exceptions implement `Exceptions\UnitConversionException`, so catch that to
+handle them all. The two unit exceptions are also `InvalidArgumentException`s, and
+`ExchangeRateException` a `RuntimeException`.

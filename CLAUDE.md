@@ -26,7 +26,9 @@ vendor/bin/phpunit --filter=test_converts_a_unit_to_the_base_unit
 
 PHP 8.5 with `intl`. No runtime dependencies: `format()` uses `NumberFormatter` directly and only
 reaches for `Illuminate\Support\Number::defaultLocale()` when that class happens to be loadable, so a
-Laravel application's `Number::useLocale()`/`withLocale()` still carries into it.
+Laravel application's `Number::useLocale()`/`withLocale()` still carries into it. `defaultLocale()`
+arrived in Laravel 11.28, while the class is older, which is why composer.json conflicts with
+`illuminate/support` below it.
 
 ## Architecture
 
@@ -52,7 +54,12 @@ Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base uni
 `Currency` implements them on the *family* instead of per unit, because the factor is an exchange rate
 fetched from api.frankfurter.dev's v2 API (`/v2/rate/USD/{code}`, optional `?date=`) at conversion
 time — note v1 exists and carries only the 30 ECB currencies. Its units declare only their ISO code as
-`$symbol`, and `useDate()`/`withDate()`, `flushRates()`/`flushState()`, a process-lifetime rate cache
+`$symbol`. It also overrides `__call()`/`__callStatic()` as bare pass-throughs, only so their `@throws`
+can name `ExchangeRateException`: PHPStan takes the magic methods' exceptions from there, and without
+it, an app's `catch` for a missing rate is reported as dead code. Do not delete them as redundant, and do
+not move the exception up to `Unit`, where it would claim `Length` conversions can throw it.
+`CurrencyTest` catches the exception around a magic conversion, so `composer stan` fails if they go.
+Beyond that, `useDate()`/`withDate()`, `flushRates()`/`flushState()`, a process-lifetime rate cache
 and the test fake (`fake()` plus `assertFetched()`/`assertNotFetched()`/`assertNothingFetched()`) are
 the whole of its extra API. That state is static, so it outlives a request under Octane: anything
 added to it must be reset by `flushState()`. The assertions are the only reference `src/` makes to
@@ -72,6 +79,11 @@ magic method only works if the long identifier is exactly that snake form (`toNa
 
 `from()` means different things depending on the receiver: on a family it returns the named unit
 as-is; on a concrete unit it converts into that class. See `Unit::from()`.
+
+The package's own exceptions implement the marker interface `Exceptions\UnitConversionException`, so
+apps can catch them all at once. Each one also extends the standard exception for its kind:
+`InvalidArgumentException` for a wrong unit, `RuntimeException` for a rate the feed cannot give. A new
+exception follows the same pattern.
 
 `Temperature` overrides `amountInThisUnit()` so `add()`/`subtract()` treat a `Unit` operand as a
 temperature *difference* rather than an absolute reading.
@@ -103,13 +115,15 @@ only cover what is specific to them.
 It records the URLs asked for and serves only the code the query names, for the day it asks unless
 `$answersFor` stands in for the feed's fallback to an earlier one. The fetch catches PHP's warnings
 with a handler of its own for the length of the call, which is how the first one ends up in the
-exception message and why PHPUnit never sees them. `format()` sets intl to round half up, so it
-agrees with `round()` on a tie; intl's own default is half to even.
+exception message and why PHPUnit never sees them. `format()` formats the result of `round()` rather
+than the raw value, so the two always agree: a tie goes away from zero (intl's own default is half to
+even), and `round()`'s `+ 0.0` keeps a value rounded to zero from printing as "-0.00".
 
 Two PHPUnit traps: data providers are `public static`, so anything a row derives from — the rates in
 `CurrencyTest`, the gallons in `VolumeTest` — has to be a class constant rather than a property; and
 PHPUnit's assertion failures are `RuntimeException`s, so a test that catches an exception it provoked
-must provoke something narrower, or it swallows its own failures.
+must provoke something narrower, or it swallows its own failures. `ExchangeRateException` is a
+`RuntimeException` too, so catch it or `UnitConversionException` by name, never by that parent.
 `tests/MagicMethodTest.php` discovers the families from `src/` and holds each family's `@method`
 docblock against `classFromIdentifier()`, so drift between the two fails the suite. It also pins the
 three-level hierarchy: each family abstract and directly under `Unit`, each unit final and directly

@@ -45,6 +45,7 @@ abstract class Unit implements Stringable
      * @param  array<int, mixed>  $parameters
      *
      * @throws InvalidUnitException|IncompatibleUnitException
+     * @throws BadMethodCallException If the name maps to no unit.
      * @throws TypeError If the value passed to a magic from method is not a number.
      */
     public static function __callStatic(string $name, array $parameters = []): Unit
@@ -70,6 +71,7 @@ abstract class Unit implements Stringable
      * @param  array<int, mixed>  $parameters
      *
      * @throws InvalidUnitException|IncompatibleUnitException
+     * @throws BadMethodCallException If the name maps to no unit.
      */
     public function __call(string $name, array $parameters = []): Unit
     {
@@ -263,7 +265,8 @@ abstract class Unit implements Stringable
      */
     public function round(?int $precision = null): static
     {
-        return new static(round($this->value, $precision ?? $this->precision));
+        // Adding zero turns a -0.0, which a value rounded up to zero keeps, into 0.0.
+        return new static(round($this->value, $precision ?? $this->precision) + 0.0);
     }
 
     /**
@@ -417,10 +420,10 @@ abstract class Unit implements Stringable
 
         $formatter = self::$formatters[$locale] ??= new NumberFormatter($locale, NumberFormatter::DECIMAL);
         $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, $precision ?? $this->precision);
-        // Half away from zero, as `round()` does, rather than intl's default of half to even.
-        $formatter->setAttribute(NumberFormatter::ROUNDING_MODE, NumberFormatter::ROUND_HALFUP);
 
-        $number = (string) $formatter->format($this->value);
+        // Rounded by `round()`, so a tie goes away from zero as it does there rather than to even as
+        // intl would, and a value rounded to zero prints without a minus sign.
+        $number = (string) $formatter->format($this->round($precision)->value);
 
         return $symbol ? rtrim($number.' '.$this->symbol) : $number;
     }
