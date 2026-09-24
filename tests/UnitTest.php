@@ -16,6 +16,7 @@ use Throwable;
 use TimeKing\UnitConversions\Area;
 use TimeKing\UnitConversions\Area\Hectare;
 use TimeKing\UnitConversions\Area\SquareKilometer;
+use TimeKing\UnitConversions\Area\SquareMeter;
 use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
 use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
 use TimeKing\UnitConversions\Exceptions\UnitConversionException;
@@ -176,6 +177,21 @@ final class UnitTest extends TestCase
     public function test_round_trips_a_value_back_to_its_original_unit(): void
     {
         $this->assertSame(3.5, Area::fromHectares(3.5)->toSquareKilometers()->toHectares()->value);
+    }
+
+    public function test_converts_to_its_base_unit(): void
+    {
+        $base = Area::fromHectares(1.5)->toBaseUnit();
+
+        $this->assertSame([SquareMeter::class, 15000.0], [$base::class, $base->value]);
+    }
+
+    // PHP class names are case-insensitive, so any spelling names the unit it declares.
+    public function test_takes_a_class_name_in_any_case_as_the_unit_it_names(): void
+    {
+        $hectares = Area::fromHectares(1);
+
+        $this->assertSame($hectares, $hectares->to(strtoupper(Hectare::class)));
     }
 
     public function test_leaves_the_base_unit_unchanged_when_converting_to_itself(): void

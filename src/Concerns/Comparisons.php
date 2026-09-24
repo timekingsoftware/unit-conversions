@@ -28,8 +28,8 @@ trait Comparisons
      */
     public function compareTo(Unit|float|int $other): int
     {
-        $value = $this->toBaseUnit()->value;
-        $otherValue = ($other instanceof Unit ? $other : new static($other))->to($this->baseUnit)->value;
+        $value = $this->toBaseValue($this->value);
+        $otherValue = ($other instanceof Unit ? $other : new static($other))->convertTo($this->baseUnit)->value;
 
         return $value === $otherValue || abs($value - $otherValue) <= 1E-9 * max(abs($value), abs($otherValue)) ? 0 : $value <=> $otherValue;
     }
