@@ -45,6 +45,7 @@ abstract class Unit implements Stringable
      * @param  array<int, mixed>  $parameters
      *
      * @throws InvalidUnitException|IncompatibleUnitException
+     * @throws BadMethodCallException If the name maps to no unit.
      * @throws TypeError If the value passed to a magic from method is not a number.
      */
     public static function __callStatic(string $name, array $parameters = []): Unit
@@ -70,6 +71,7 @@ abstract class Unit implements Stringable
      * @param  array<int, mixed>  $parameters
      *
      * @throws InvalidUnitException|IncompatibleUnitException
+     * @throws BadMethodCallException If the name maps to no unit.
      */
     public function __call(string $name, array $parameters = []): Unit
     {

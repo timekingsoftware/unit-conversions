@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TimeKing\UnitConversions;
 
+use BadMethodCallException;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -385,6 +386,7 @@ abstract class Currency extends Unit
      * @param  array<int, mixed>  $parameters
      *
      * @throws ExchangeRateException|InvalidUnitException|IncompatibleUnitException
+     * @throws BadMethodCallException If the name maps to no unit.
      * @throws TypeError If the value passed to a magic from method is not a number.
      */
     public static function __callStatic(string $name, array $parameters = []): Unit
@@ -398,6 +400,7 @@ abstract class Currency extends Unit
      * @param  array<int, mixed>  $parameters
      *
      * @throws ExchangeRateException|InvalidUnitException|IncompatibleUnitException
+     * @throws BadMethodCallException If the name maps to no unit.
      */
     public function __call(string $name, array $parameters = []): Unit
     {
