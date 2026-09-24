@@ -25,6 +25,7 @@
 		"ext-intl": "*"
 	},
 	"require-dev": {
+		"illuminate/database": "^13.0",
 		"illuminate/support": "^13.0",
 		"laravel/pint": "^1.0",
 		"php-parallel-lint/php-parallel-lint": "^1.0",
@@ -33,6 +34,9 @@
 	},
 	"conflict": {
 		"illuminate/support": "<11.28"
+	},
+	"suggest": {
+		"illuminate/database": "To store units in Eloquent models with Casts\\AsUnit."
 	},
 	"autoload": {
 		"psr-4": {

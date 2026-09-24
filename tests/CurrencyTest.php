@@ -304,6 +304,13 @@ final class CurrencyTest extends FamilyTestCase
         $this->assertSame([], FakeExchangeRates::$requests);
     }
 
+    // Through the dollar, 10 euro would come back as 10 / 0.89526 * 0.89526, after fetching the rate.
+    public function test_needs_no_rate_to_convert_a_currency_to_itself(): void
+    {
+        $this->assertSame(10.1, Currency::fromEuro(10.1)->toEuro()->value);
+        $this->assertSame([], FakeExchangeRates::$requests);
+    }
+
     public function test_converts_between_two_currencies_through_the_dollar(): void
     {
         // 10 euro bought 11.17 dollars on 2020-03-13, which bought 8.87 pounds.

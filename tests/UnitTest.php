@@ -215,6 +215,16 @@ final class UnitTest extends TestCase
         $this->assertSame('1.234,50 m2', Number::withLocale('nl', fn () => Area::fromSquareMeters(1234.5)->format()));
     }
 
+    public function test_serializes_to_json_as_its_value_and_symbol(): void
+    {
+        $this->assertSame('{"value":1.5,"unit":"ha"}', json_encode(Area::fromHectares(1.5)));
+
+        // The symbol is an identifier as well, so from() reads the pair back.
+        ['value' => $value, 'unit' => $unit] = Area::fromHectares(1.5)->jsonSerialize();
+
+        $this->assertEquals(Area::fromHectares(1.5), Area::from($value, $unit));
+    }
+
     public function test_casts_to_a_string_using_the_raw_value(): void
     {
         $this->assertSame('7.25', (string) Area::fromHectares(7.25));

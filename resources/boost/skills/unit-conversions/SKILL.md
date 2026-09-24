@@ -145,6 +145,29 @@ invoice, rather than converting again later. Never quote a `Currency` conversion
 and never use it for amounts that have to balance — the value is the same `float` as everywhere
 else in the package.
 
+## JSON and Eloquent
+
+A unit's JSON is its value and symbol, and `from()` reads that back:
+`json_encode(Length::fromKilometers(1.5))` is `{"value":1.5,"unit":"km"}`.
+
+To store a unit on an Eloquent model, use `Casts\AsUnit`, which holds it in a numeric column in the one
+unit it names. Do not store the JSON, and do not hand-roll accessors:
+
+```php
+protected function casts(): array
+{
+    return ['weight' => AsUnit::of(Kilogram::class)];   // in a $casts property: AsUnit::class.':'.Kilogram::class
+}
+
+$parcel->weight = Mass::fromPounds(10);   // stored in kilograms; reads back as a Kilogram
+$parcel->weight = 20;                     // a bare number is already in the column's unit
+Parcel::where('weight', '>', 20);         // the column stays a plain number SQL can compare
+```
+
+A unit from another family throws `Exceptions\IncompatibleUnitException`, and a value that is neither a
+unit nor a number throws `TypeError`. Assigning a currency other than the column's converts it at the
+rate of the moment it is assigned.
+
 ## Formatting
 
 `format()` is locale-aware and appends the unit symbol by default. The default locale is ambient

@@ -30,6 +30,12 @@ Laravel application's `Number::useLocale()`/`withLocale()` still carries into it
 arrived in Laravel 11.28, while the class is older, which is why composer.json conflicts with
 `illuminate/support` below it.
 
+`src/Casts/AsUnit.php` implements Laravel's `CastsAttributes`, but only a model that uses it ever loads
+it, so it adds no runtime dependency either. `illuminate/database` is a dev dependency for its tests and
+PHPStan, and a `suggest` for apps. It turns Eloquent's object caching off (`$withoutObjectCaching`):
+otherwise an assigned `Pound` would be handed back as it was, not as the column's `Kilogram`.
+`tests/Parcel.php` is the model its tests use. Nothing is ever saved, so they need no database.
+
 ## Architecture
 
 Three-level hierarchy, and the depth is load-bearing:
@@ -127,7 +133,8 @@ must provoke something narrower, or it swallows its own failures. `ExchangeRateE
 `tests/MagicMethodTest.php` discovers the families from `src/` and holds each family's `@method`
 docblock against `classFromIdentifier()`, so drift between the two fails the suite. It also pins the
 three-level hierarchy: each family abstract and directly under `Unit`, each unit final and directly
-under its family. `tests/UnitsDocumentationTest.php` holds `docs/units.md` to `src/` the same way. A
+under its family. It also requires every unit's JSON to read back as that unit through `from()`, which
+means no two units in a family can share a symbol. `tests/UnitsDocumentationTest.php` holds `docs/units.md` to `src/` the same way. A
 `match` cannot be enumerated at runtime, so the test regex-reads each family's source: the
 `classFromIdentifier()` arms have to stay one per line, ending in `::class,`.
 

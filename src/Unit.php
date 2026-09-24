@@ -6,6 +6,7 @@ namespace TimeKing\UnitConversions;
 
 use BadMethodCallException;
 use Illuminate\Support\Number;
+use JsonSerializable;
 use Locale;
 use NumberFormatter;
 use ReflectionClass;
@@ -14,7 +15,7 @@ use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
 use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
 use TypeError;
 
-abstract class Unit implements Stringable
+abstract class Unit implements JsonSerializable, Stringable
 {
     public readonly float $value;
 
@@ -91,6 +92,16 @@ abstract class Unit implements Stringable
         return (string) $this->value;
     }
 
+    /**
+     * The value with its unit's symbol, which is also an identifier, so `from()` reads the pair back.
+     *
+     * @return array{value: float, unit: string}
+     */
+    public function jsonSerialize(): array
+    {
+        return ['value' => $this->value, 'unit' => $this->symbol];
+    }
+
     // -----------------
 
     /**
@@ -128,7 +139,7 @@ abstract class Unit implements Stringable
      * Converts the current unit to the specified unit.
      *
      * @param  string  $unit  The target unit to convert to.
-     * @return self A new instance of the target unit with the converted value.
+     * @return self An instance of the target unit holding the converted value, or this one when it is already in that unit.
      *
      * @throws IncompatibleUnitException If the source and target units are incompatible for conversion.
      * @throws InvalidUnitException If the specified unit does not exist.
@@ -136,6 +147,12 @@ abstract class Unit implements Stringable
     public function to(string $unit): self
     {
         $unit = static::resolveUnitClass($unit);
+
+        // Already in that unit, and immutable, so the detour through the base unit would only add
+        // float noise, or for a currency a rate to fetch.
+        if ($unit === static::class) {
+            return $this;
+        }
 
         if (static::familyOf($unit) !== static::familyOf($this::class)) {
             throw new IncompatibleUnitException('Cannot convert from '.$this::class.' to '.$unit.'.');
