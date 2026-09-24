@@ -12,7 +12,8 @@ this page lists the names each one goes by.
   normalized, so `'KM'` and `'US  gal'` both resolve. They are resolved per family, which is how `'m'`
   can be a meter in `Length` and a minute in `Time`. Micro units accept two characters that look
   alike: the micro sign `µ` and the Greek letter `μ`.
-- **Symbol** is what `format()` appends to the number.
+- **Symbol** is what `format()` appends to the number, and what a unit's JSON carries as its `unit`.
+  It is always one of the unit's identifiers too, so `from()` reads that JSON back.
 - **Base unit** is the unit that every conversion in the family goes through, and what
   `toBaseUnit()` returns.
 
@@ -141,10 +142,11 @@ Base unit: `KilometerPerLiter`
 | `KilometerPerLiter` | `fromKilometersPerLiter()` | `km/l`, `kilometers_per_liter` | `km/l` |
 | `LiterPerHundredKilometers` | `fromLitersPerHundredKilometers()` | `l/100km`, `liters_per_hundred_kilometers` | `l/100km` |
 | `MilesPerGallon` | `fromMilesPerGallon()` | `mpg`, `miles_per_gallon` | `mpg` |
-| `MilesPerGallonImperial` | `fromMilesPerGallonImperial()` | `mpg imperial`, `miles_per_gallon_imperial` | `mpg` |
+| `MilesPerGallonImperial` | `fromMilesPerGallonImperial()` | `mpg (imp)`, `mpg imperial`, `miles_per_gallon_imperial` | `mpg (imp)` |
 
-`MilesPerGallon` is per US gallon and `MilesPerGallonImperial` is per imperial gallon. Both format as
-`mpg`, so if a user could have either one in mind, show which it is.
+`MilesPerGallon` is per US gallon and formats as `mpg`, the way Americans write it.
+`MilesPerGallonImperial` is per imperial gallon and formats as `mpg (imp)`, so the two never print the
+same.
 
 ## Length
 

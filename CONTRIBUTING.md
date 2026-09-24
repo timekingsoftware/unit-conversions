@@ -98,6 +98,9 @@ The rules here are unforgiving, so check all of them:
   match; `'us gal'` is what makes `Volume::from(1, 'US gal')` work.
 - **Two identifiers per unit**: the symbol (`'ftm'`) and the plural long form (`'fathoms'`). Uncountable
   names stay as they are — `'horsepower'`, `'hertz'`.
+- **The symbol has to read back as this unit.** A unit's JSON carries its symbol, which `from()` reads
+  back, so the lowercased symbol must be one of this unit's identifiers and no sibling may share it.
+  `tests/MagicMethodTest.php` fails otherwise. That is why the imperial mpg formats as `mpg (imp)`.
 - **The long identifier must be exactly the snake-case of the magic method name**, because `__call()`
   snake-cases everything after `to`/`from` and looks that up. `toNauticalMiles()` → `nautical_miles`.
   Watch out for consecutive capitals: `Str::snake('GallonsUS')` is `gallons_u_s`, not `gallons_us`,

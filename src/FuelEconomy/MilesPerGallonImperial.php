@@ -16,5 +16,5 @@ final class MilesPerGallonImperial extends FuelEconomy
 
     protected float|int $factor = 1.609344 / 4.54609;
 
-    protected string $symbol = 'mpg';
+    protected string $symbol = 'mpg (imp)';
 }

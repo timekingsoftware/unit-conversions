@@ -36,7 +36,7 @@ abstract class FuelEconomy extends Unit
             'km/l', 'kilometers_per_liter' => KilometerPerLiter::class,
             'l/100km', 'liters_per_hundred_kilometers' => LiterPerHundredKilometers::class,
             'mpg', 'miles_per_gallon' => MilesPerGallon::class,
-            'mpg imperial', 'miles_per_gallon_imperial' => MilesPerGallonImperial::class,
+            'mpg (imp)', 'mpg imperial', 'miles_per_gallon_imperial' => MilesPerGallonImperial::class,
             default => null,
         };
     }

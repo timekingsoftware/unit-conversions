@@ -82,6 +82,22 @@ final class MagicMethodTest extends TestCase
     }
 
     /**
+     * A unit's JSON carries its symbol, which `from()` has to read back as that same unit, so two
+     * units of a family cannot share a symbol.
+     *
+     * @param  class-string<Unit>  $family
+     */
+    #[DataProvider('families')]
+    public function test_reads_every_unit_back_from_its_json(string $family): void
+    {
+        foreach (self::unitsOf($family) as $unit) {
+            $json = new $unit(1)->jsonSerialize();
+
+            $this->assertSame($unit, $family::from($json['value'], $json['unit'])::class, "$unit's symbol '{$json['unit']}' reads back as another unit.");
+        }
+    }
+
+    /**
      * `Unit::familyOf()` resolves a family by walking `get_parent_class()` up to the direct child
      * of `Unit`, so the hierarchy has to be exactly three levels deep: an abstract family under
      * `Unit`, and final units directly under that. An intermediate abstract class silently becomes

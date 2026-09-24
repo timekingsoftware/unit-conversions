@@ -27,7 +27,8 @@ final class FuelEconomyTest extends FamilyTestCase
             'liter per hundred kilometers snake' => ['liters_per_hundred_kilometers', LiterPerHundredKilometers::class],
             'miles per gallon symbol' => ['mpg', MilesPerGallon::class],
             'miles per gallon snake' => ['miles_per_gallon', MilesPerGallon::class],
-            'miles per gallon imperial symbol' => ['mpg imperial', MilesPerGallonImperial::class],
+            'miles per gallon imperial symbol' => ['mpg (imp)', MilesPerGallonImperial::class],
+            'miles per gallon imperial name' => ['mpg imperial', MilesPerGallonImperial::class],
             'miles per gallon imperial snake' => ['miles_per_gallon_imperial', MilesPerGallonImperial::class],
         ];
     }

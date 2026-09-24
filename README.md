@@ -174,6 +174,51 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 (string) Length::fromKilometers(7.25);   // "7.25" — raw value, no formatting, no symbol
 ```
 
+## JSON and Eloquent
+
+A unit turns into its value and its symbol in JSON. The symbol is also an identifier, so `from()`
+reads the pair back:
+
+```php
+json_encode(Length::fromKilometers(1.5));   // {"value":1.5,"unit":"km"}
+
+['value' => $value, 'unit' => $unit] = json_decode($json, true);
+Length::from($value, $unit);                // Kilometer(1.5)
+```
+
+In a Laravel application, `Casts\AsUnit` stores a unit in a numeric column, always in the one unit you
+name for it:
+
+```php
+use Illuminate\Database\Eloquent\Model;
+use TimeKing\UnitConversions\Casts\AsUnit;
+use TimeKing\UnitConversions\Mass\Kilogram;
+
+class Parcel extends Model
+{
+    protected function casts(): array
+    {
+        return ['weight' => AsUnit::of(Kilogram::class)];
+    }
+}
+
+$parcel->weight = Mass::fromPounds(10);   // stored as 4.5359237, in kilograms
+$parcel->weight;                          // Kilogram(4.5359237)
+$parcel->weight = 20;                     // a plain number is taken to be kilograms already
+$parcel->toArray();                       // [..., 'weight' => ['value' => 20.0, 'unit' => 'kg']]
+
+Parcel::where('weight', '>', 20)->get();  // still a plain number, so SQL can compare and sort it
+```
+
+Any numeric column works, such as `decimal` or `float`, and `null` stays `null`. In a `$casts` property,
+where a method call is not allowed, write it as `AsUnit::class.':'.Kilogram::class`. A unit from another
+family throws `IncompatibleUnitException`, and anything that is neither a unit nor a number throws
+`TypeError`. The cast is only loaded by a model that uses it, so the package still needs nothing from
+Laravel.
+
+A currency column works the same way. Assigning an amount in another currency converts it at the rate
+of the moment it is assigned, which is the pinned day or the latest rates.
+
 ## Currency
 
 `Currency` behaves like every other family, with one difference: a rate is not a constant, so a
@@ -320,7 +365,8 @@ the network.
   `PintUs` and `FluidOunceUs` their US liquid counterparts (`'us gal'`, `'us pt'`, …). `Cup`,
   `Tablespoon` and `Teaspoon` have no imperial definition and are US customary, not the metric 250 /
   15 / 5 ml measures. `FuelEconomy` is the exception and predates the rule: `MilesPerGallon` is per US
-  gallon, `MilesPerGallonImperial` per imperial gallon.
+  gallon, `MilesPerGallonImperial` per imperial gallon. They format as `mpg` and `mpg (imp)`, since no
+  two units in a family can share a symbol.
 - Values are plain floats, so ordinary floating-point rounding applies. Round or format at the point of
   display, not in intermediate steps.
 - `Currency` units are named after the currency rather than its code — `UnitedStatesDollar`, not `Usd`
