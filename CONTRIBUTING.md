@@ -11,10 +11,10 @@ composer install
 composer check     # parallel-lint, pint --test, phpstan (level 10), phpunit — run this before pushing
 composer pint      # applies formatting
 composer test      # phpunit only
-composer coverage  # phpunit --coverage-text, needs Xdebug or PCOV
+composer coverage  # phpunit with coverage, failing below 100% of src/; needs Xdebug or PCOV
 ```
 
-CI runs `composer check` plus the coverage gate, and **fails below 100% line coverage of `src/`**.
+CI runs `composer check` plus `composer coverage`, and **fails below 100% line coverage of `src/`**.
 That is not a stylistic preference: it is what stops a unit from shipping with a factor nothing ever
 multiplied.
 
@@ -158,18 +158,30 @@ worked example:
   be a class name at all, so the codes were never a workable convention for the whole feed.
 - A currency declares a `$symbol` — its ISO 4217 code, which doubles as the display symbol — and
   nothing else. No trait and no `$factor`: the family implements `toBaseValue()`/`fromBaseValue()`
-  once for all of them, because a rate is fetched rather than defined. Set `$precision = 0` where the
-  currency has no minor unit in circulation.
+  once for all of them, because a rate is fetched rather than defined. Set `$precision = 0` where
+  ISO 4217 gives the currency no minor unit, as it does for the yen, the won and the króna.
 - The identifiers are the lowercased code plus the name in **both** numbers — `'eur'`, `'euro'`,
-  `'euros'` — and three `@method` entries to match. Where English has no separate plural, the single
-  form stands alone, as `'japanese_yen'` and `'chinese_yuan'` do.
+  `'euros'` — and a `fromX()`/`toX()` pair of `@method` entries for each name. Use the plural English
+  borrows along with the word where it has one: `'swedish_kronor'`, `'romanian_lei'`. Where English has
+  no separate plural, the singular stands alone, as `'japanese_yen'` and `'south_korean_won'` do.
 
 Only a currency api.frankfurter.dev publishes can be added — anything else has no rate to fetch. Its
-v2 API carries 165 active currencies, and `/v2/currencies` is the list, with the name, symbol and
-date range of each. `tests/FakeExchangeRates.php`
-stands in for the feed, so add the currency's rate for 2020-03-13 to the `$rates` array in
-`tests/CurrencyTest.php` and write the expected value as `1 / $rates['XXX']`, which is the only thing
-a rate-backed conversion can pin. Then add its row to the `Currency` table in `docs/units.md`.
+v2 API carries more than 160 currencies, and `/v2/currencies` is the list, with the name, symbol and
+date range of each. The package registers the euro, the 29 currencies the European Central Bank
+publishes a daily euro reference rate for, and the new Taiwan dollar. Add a currency beyond that when
+someone needs it, not for completeness: the feed also carries metals, special drawing rights,
+currencies pegged one to one to another, and currencies whose official rate is far from the one people
+actually trade at.
+
+`tests/FakeExchangeRates.php` stands in for the feed, so add the currency's rate for 2020-03-13 to the
+`RATES` constant in `tests/CurrencyTest.php` and write the expected value as `1 / self::RATES['XXX']`,
+which is the only thing a rate-backed conversion can pin.
+
+Then add its row to the `Currency` table in `docs/units.md`. The **Rates since** column is the
+`start_date` from `/v2/currencies`, but check the first years of rates before you trust it: when a
+currency was redenominated after that date, the feed may quote the days before it in the old unit, and
+the rate jumps by a power of ten on the switch. If it does, give the first day in the new unit, and
+say so under the table and in the class docblock, as `PolishZloty` does.
 
 ## Adding a family
 

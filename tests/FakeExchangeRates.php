@@ -34,6 +34,12 @@ final class FakeExchangeRates
     public static bool $fails = false;
 
     /**
+     * The day to answer for, or null for the one the URL asks for. The feed answers a day without
+     * a rate of its own with an earlier day's, which is how that is played here.
+     */
+    public static ?string $answersFor = null;
+
+    /**
      * The stream context, which PHP assigns to this property. Declared so it is not created
      * dynamically, which is deprecated and would fail the suite as a warning.
      *
@@ -51,6 +57,7 @@ final class FakeExchangeRates
     {
         self::$requests = [];
         self::$fails = false;
+        self::$answersFor = null;
 
         stream_wrapper_unregister('https');
         stream_wrapper_register('https', self::class);
@@ -73,8 +80,9 @@ final class FakeExchangeRates
 
         $code = basename((string) parse_url($path, PHP_URL_PATH));
         $rate = self::$rates[$code] ?? null;
+        parse_str((string) parse_url($path, PHP_URL_QUERY), $query);
 
-        $this->response = (string) json_encode($rate === null ? [] : ['rate' => $rate]);
+        $this->response = (string) json_encode($rate === null ? [] : ['date' => self::$answersFor ?? $query['date'] ?? null, 'rate' => $rate]);
 
         return true;
     }

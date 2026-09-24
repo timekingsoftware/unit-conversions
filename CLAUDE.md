@@ -16,7 +16,7 @@ a test holds it to `src/`.
 composer install
 composer check     # lint + pint + stan + test
 composer test      # phpunit
-composer coverage  # phpunit --coverage-text, needs a coverage driver
+composer coverage  # phpunit with coverage, failing below 100% of src/; needs a coverage driver
 composer stan      # phpstan, level 10, over src/ and tests/
 composer pint      # applies formatting (CI runs pint --test, so run this before pushing)
 
@@ -52,9 +52,11 @@ Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base uni
 `Currency` implements them on the *family* instead of per unit, because the factor is an exchange rate
 fetched from api.frankfurter.dev's v2 API (`/v2/rate/USD/{code}`, optional `?date=`) at conversion
 time — note v1 exists and carries only the 30 ECB currencies. Its units declare only their ISO code as
-`$symbol`, and `useDate()`/`withDate()`, `flushRates()`/`flushState()` and a process-lifetime rate cache
-are the whole of its extra API. That state is static, so it outlives a request under Octane: anything
-added to it must be reset by `flushState()`.
+`$symbol`, and `useDate()`/`withDate()`, `flushRates()`/`flushState()`, a process-lifetime rate cache
+and the test fake (`fake()` plus `assertFetched()`/`assertNotFetched()`/`assertNothingFetched()`) are
+the whole of its extra API. That state is static, so it outlives a request under Octane: anything
+added to it must be reset by `flushState()`. The assertions are the only reference `src/` makes to
+PHPUnit, and it is loaded only when one is called, so production still has no dependency on it.
 Any signature there must stay `float|int`, or `Concerns\BaseUnit` stops being compatible with it.
 
 A family carries three things that must stay consistent with each other:
@@ -74,6 +76,12 @@ as-is; on a concrete unit it converts into that class. See `Unit::from()`.
 `Temperature` overrides `amountInThisUnit()` so `add()`/`subtract()` treat a `Unit` operand as a
 temperature *difference* rather than an absolute reading.
 
+Comparisons (`compareTo()` and the `is*()` methods built on it, plus the static `min()`/`max()`)
+deliberately bypass `amountInThisUnit()`. They compare both sides in the family's base unit, so
+temperatures compare as readings, and `$a > $b` always agrees with `$b < $a`, even for `FuelEconomy`,
+whose km/l and l/100km run in opposite directions. Equality has a relative 1e-9 tolerance, and
+every other comparison derives from `compareTo()`, so they stay consistent with it.
+
 ## Tests
 
 Plain PHPUnit, no other test dependency. `tests/FamilyTestCase.php` declares the shared contract
@@ -83,16 +91,20 @@ subclass that sets `$family`, `$baseUnit` and optionally `$tolerance`, implement
 `identifiers()`/`conversions()` providers, and adds whatever tests are specific to it.
 
 CI enforces **100% line coverage** of `src/`: every new code path needs a test, and unreachable
-defensive branches are not acceptable — delete them instead.
+defensive branches are not acceptable — delete them instead. PHPUnit cannot require a minimum itself,
+so `composer coverage` (which CI runs) writes a Clover report and `tests/require-full-coverage.php`
+fails the run unless every line is covered.
 `tests/UnitTest.php` is where the shared `Unit` behavior lives (magic methods, `add`/`subtract`,
 `round`, `format`, the exception paths). It uses `Area` as an arbitrary concrete family; family tests
 only cover what is specific to them.
 
 `tests/FakeExchangeRates.php` is a stream wrapper registered over `https` for the length of a
 `CurrencyTest` case, which is how the fetch path reaches 100% without a request leaving the machine.
-It records the URLs asked for and serves only the code the query names. Two things to know: PHPUnit
-reports a warning even when the call suppresses it, so the failed-request test has to swap the error
-handler out; and `NumberFormatter` rounds half to even, so never assert a formatted tie.
+It records the URLs asked for and serves only the code the query names, for the day it asks unless
+`$answersFor` stands in for the feed's fallback to an earlier one. The fetch catches PHP's warnings
+with a handler of its own for the length of the call, which is how the first one ends up in the
+exception message and why PHPUnit never sees them. `format()` sets intl to round half up, so it
+agrees with `round()` on a tie; intl's own default is half to even.
 
 Two PHPUnit traps: data providers are `public static`, so anything a row derives from — the rates in
 `CurrencyTest`, the gallons in `VolumeTest` — has to be a class constant rather than a property; and

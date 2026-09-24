@@ -51,4 +51,19 @@ final class FuelEconomyTest extends FamilyTestCase
     {
         $this->assertUnitValue(6.25, FuelEconomy::from(6.25, 'l/100km')->to('km/l')->to('l/100km')->value);
     }
+
+    // Consumption runs opposite to economy, and comparing goes by economy: 5 l/100km is 20 km/l.
+    public function test_compares_by_economy_so_using_less_fuel_is_greater(): void
+    {
+        $five = new LiterPerHundredKilometers(5);
+        $six = new LiterPerHundredKilometers(6);
+
+        $this->assertTrue($five->isGreaterThan($six));
+        $this->assertTrue($six->isLessThan($five));
+        $this->assertTrue($five->isGreaterThan(new KilometerPerLiter(19)));
+        $this->assertTrue((new KilometerPerLiter(19))->isLessThan($five));
+        $this->assertTrue($five->isEqualTo(new KilometerPerLiter(20)));
+
+        $this->assertSame($five, FuelEconomy::max($six, $five));
+    }
 }

@@ -46,7 +46,10 @@
 		"pint": "pint",
 		"stan": "phpstan analyse",
 		"test": "phpunit",
-		"coverage": "phpunit --coverage-text",
+		"coverage": [
+			"phpunit --coverage-text --coverage-clover=.phpunit.cache/clover.xml",
+			"@php tests/require-full-coverage.php .phpunit.cache/clover.xml"
+		],
 		"check": [
 			"@lint",
 			"@pint",

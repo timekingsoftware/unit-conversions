@@ -68,6 +68,17 @@ final class TemperatureTest extends FamilyTestCase
         $this->assertUnitValue(25.0, Temperature::from(20, '°C')->add(5)->value);
     }
 
+    // Unlike adding, comparing is about readings: taken as a difference, 273.15 K would be 273.15 °C.
+    public function test_compares_readings_rather_than_differences(): void
+    {
+        $this->assertTrue(Temperature::fromCelsius(0)->isEqualTo(Temperature::fromKelvin(273.15)));
+        $this->assertTrue(Temperature::fromCelsius(100)->isEqualTo(Temperature::fromFahrenheit(212)));
+        $this->assertTrue(Temperature::fromCelsius(0)->isGreaterThan(Temperature::fromFahrenheit(0)));
+
+        // A bare number is a reading on this scale.
+        $this->assertTrue(Temperature::fromCelsius(31)->isGreaterThan(30));
+    }
+
     // Temperature overrides the default precision of two decimals.
     public function test_formats_temperatures_with_a_single_decimal_by_default(): void
     {

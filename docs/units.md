@@ -41,20 +41,65 @@ Base unit: `SquareMeter`
 
 Base unit: `UnitedStatesDollar`
 
-| Unit | Magic methods | Identifiers | Symbol |
-| --- | --- | --- | --- |
-| `UnitedStatesDollar` | `fromUnitedStatesDollar()`, `fromUnitedStatesDollars()` | `usd`, `united_states_dollar`, `united_states_dollars` | `USD` |
-| `AustralianDollar` | `fromAustralianDollar()`, `fromAustralianDollars()` | `aud`, `australian_dollar`, `australian_dollars` | `AUD` |
-| `CanadianDollar` | `fromCanadianDollar()`, `fromCanadianDollars()` | `cad`, `canadian_dollar`, `canadian_dollars` | `CAD` |
-| `SwissFranc` | `fromSwissFranc()`, `fromSwissFrancs()` | `chf`, `swiss_franc`, `swiss_francs` | `CHF` |
-| `ChineseYuan` | `fromChineseYuan()` | `cny`, `chinese_yuan` | `CNY` |
-| `Euro` | `fromEuro()`, `fromEuros()` | `eur`, `euro`, `euros` | `EUR` |
-| `BritishPound` | `fromBritishPound()`, `fromBritishPounds()` | `gbp`, `british_pound`, `british_pounds` | `GBP` |
-| `JapaneseYen` | `fromJapaneseYen()` | `jpy`, `japanese_yen` | `JPY` |
+| Unit | Magic methods | Identifiers | Symbol | Rates since |
+| --- | --- | --- | --- | --- |
+| `UnitedStatesDollar` | `fromUnitedStatesDollar()`, `fromUnitedStatesDollars()` | `usd`, `united_states_dollar`, `united_states_dollars` | `USD` | no rate needed |
+| `AustralianDollar` | `fromAustralianDollar()`, `fromAustralianDollars()` | `aud`, `australian_dollar`, `australian_dollars` | `AUD` | 1981-01-02 |
+| `BrazilianReal` | `fromBrazilianReal()`, `fromBrazilianReais()` | `brl`, `brazilian_real`, `brazilian_reais` | `BRL` | 1994-07-01 |
+| `CanadianDollar` | `fromCanadianDollar()`, `fromCanadianDollars()` | `cad`, `canadian_dollar`, `canadian_dollars` | `CAD` | 1953-05-11 |
+| `SwissFranc` | `fromSwissFranc()`, `fromSwissFrancs()` | `chf`, `swiss_franc`, `swiss_francs` | `CHF` | 1949-12-21 |
+| `ChineseYuan` | `fromChineseYuan()` | `cny`, `chinese_yuan` | `CNY` | 1981-01-02 |
+| `CzechKoruna` | `fromCzechKoruna()`, `fromCzechKorunas()` | `czk`, `czech_koruna`, `czech_korunas` | `CZK` | 1991-01-01 |
+| `DanishKrone` | `fromDanishKrone()`, `fromDanishKroner()` | `dkk`, `danish_krone`, `danish_kroner` | `DKK` | 1949-12-21 |
+| `Euro` | `fromEuro()`, `fromEuros()` | `eur`, `euro`, `euros` | `EUR` | 1999-01-04 |
+| `BritishPound` | `fromBritishPound()`, `fromBritishPounds()` | `gbp`, `british_pound`, `british_pounds` | `GBP` | 1949-12-21 |
+| `HongKongDollar` | `fromHongKongDollar()`, `fromHongKongDollars()` | `hkd`, `hong_kong_dollar`, `hong_kong_dollars` | `HKD` | 1981-01-02 |
+| `HungarianForint` | `fromHungarianForint()`, `fromHungarianForints()` | `huf`, `hungarian_forint`, `hungarian_forints` | `HUF` | 1994-03-31 |
+| `IndonesianRupiah` | `fromIndonesianRupiah()` | `idr`, `indonesian_rupiah` | `IDR` | 1993-01-05 |
+| `IsraeliNewShekel` | `fromIsraeliNewShekel()`, `fromIsraeliNewShekels()` | `ils`, `israeli_new_shekel`, `israeli_new_shekels` | `ILS` | 1996-04-11 |
+| `IndianRupee` | `fromIndianRupee()`, `fromIndianRupees()` | `inr`, `indian_rupee`, `indian_rupees` | `INR` | 1994-03-01 |
+| `IcelandicKrona` | `fromIcelandicKrona()`, `fromIcelandicKronur()` | `isk`, `icelandic_krona`, `icelandic_kronur` | `ISK` | 1981-01-02 |
+| `JapaneseYen` | `fromJapaneseYen()` | `jpy`, `japanese_yen` | `JPY` | 1969-12-01 |
+| `SouthKoreanWon` | `fromSouthKoreanWon()` | `krw`, `south_korean_won` | `KRW` | 1981-01-02 |
+| `MexicanPeso` | `fromMexicanPeso()`, `fromMexicanPesos()` | `mxn`, `mexican_peso`, `mexican_pesos` | `MXN` | 1991-11-12 |
+| `MalaysianRinggit` | `fromMalaysianRinggit()` | `myr`, `malaysian_ringgit` | `MYR` | 1988-01-08 |
+| `NorwegianKrone` | `fromNorwegianKrone()`, `fromNorwegianKroner()` | `nok`, `norwegian_krone`, `norwegian_kroner` | `NOK` | 1949-12-21 |
+| `NewZealandDollar` | `fromNewZealandDollar()`, `fromNewZealandDollars()` | `nzd`, `new_zealand_dollar`, `new_zealand_dollars` | `NZD` | 1990-05-02 |
+| `PhilippinePeso` | `fromPhilippinePeso()`, `fromPhilippinePesos()` | `php`, `philippine_peso`, `philippine_pesos` | `PHP` | 1998-07-07 |
+| `PolishZloty` | `fromPolishZloty()`, `fromPolishZlotys()` | `pln`, `polish_zloty`, `polish_zlotys` | `PLN` | 1995-01-03 |
+| `RomanianLeu` | `fromRomanianLeu()`, `fromRomanianLei()` | `ron`, `romanian_leu`, `romanian_lei` | `RON` | 2005-07-01 |
+| `SwedishKrona` | `fromSwedishKrona()`, `fromSwedishKronor()` | `sek`, `swedish_krona`, `swedish_kronor` | `SEK` | 1949-12-21 |
+| `SingaporeDollar` | `fromSingaporeDollar()`, `fromSingaporeDollars()` | `sgd`, `singapore_dollar`, `singapore_dollars` | `SGD` | 1981-01-02 |
+| `ThaiBaht` | `fromThaiBaht()` | `thb`, `thai_baht` | `THB` | 1990-12-31 |
+| `TurkishLira` | `fromTurkishLira()`, `fromTurkishLiras()` | `try`, `turkish_lira`, `turkish_liras` | `TRY` | 1996-04-16 |
+| `NewTaiwanDollar` | `fromNewTaiwanDollar()`, `fromNewTaiwanDollars()` | `twd`, `new_taiwan_dollar`, `new_taiwan_dollars` | `TWD` | 1981-01-02 |
+| `SouthAfricanRand` | `fromSouthAfricanRand()` | `zar`, `south_african_rand` | `ZAR` | 1987-01-02 |
 
 Rates are fetched when a currency is converted, as the [README](../README.md#currency) describes.
-These are eight of the 165 currencies the feed carries, and
-[adding another](../CONTRIBUTING.md#adding-a-currency) is a small change.
+The package registers the euro, the 29 currencies the European Central Bank publishes a daily euro
+reference rate for, and the new Taiwan dollar, which is one of the most traded currencies outside that
+set. The feed carries more than 160, and [adding another](../CONTRIBUTING.md#adding-a-currency) is a
+small change.
+
+**Rates since** is the first day the feed quotes a currency in the unit its class stands for, as of
+September 2026. None of these currencies has an end date. For most of them, the first day is where the
+feed's history starts, and converting on an earlier day throws. Three go back further, but not in
+the unit their class stands for, so do not pin an earlier day for them:
+
+- `IcelandicKrona` goes back to 1980-01-02, but days before 1981-01-02 are quoted in old krónur, a
+  hundred of which made one new króna.
+- `PolishZloty` goes back to 1994-03-31, but days before 1995-01-03 are quoted in old złoty, ten
+  thousand of which made one new złoty.
+- `RomanianLeu` goes back to 1996-05-07, but days before 2005-07-01, when the new leu replaced the old
+  one, are not quoted in new lei.
+
+`TurkishLira` and `MexicanPeso` were redenominated too, in 2005 and 1993, but the feed quotes the days
+before that in the new unit. To convert an amount in old lira or old pesos, divide it by a million or
+by a thousand first.
+
+A day with no rate of its own throws as well, rather than taking an earlier day's. From 2015 on, every
+currency here is quoted every day, weekends and holidays included. Before that, many skip weekends and
+holidays, so an older weekend or holiday may throw where the working day before it would not.
 
 ## Energy
 

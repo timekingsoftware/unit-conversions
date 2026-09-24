@@ -71,6 +71,15 @@ Time::fromMinutes(90)->add(30)->value;                  // 120.0 minutes
 For `Temperature`, a `Unit` operand is a **difference, not a reading**, because the scales have an
 offset: `Temperature::fromCelsius(20)->add(new Fahrenheit(9))` is 25 °C, a 5 °C rise.
 
+**Compare with the methods, never with `->value`.** Values in different units are different
+numbers, and even the same quantity picks up float rounding in a conversion.
+`isEqualTo()`, `isGreaterThan()`, `isGreaterThanOrEqualTo()`, `isLessThan()` and
+`isLessThanOrEqualTo()` take a unit of the same family, or a bare number in the receiver's unit.
+`compareTo()` returns -1/0/1 for `usort()`, and `Length::max(...)`/`Length::min(...)` return one of
+the arguments unchanged. Values within a relative 1e-9 of each other are equal. Unlike `add()`,
+temperatures compare as readings (0 °C is greater than 0 °F). `FuelEconomy` compares economy, so
+5 l/100km is *greater* than 6 l/100km.
+
 **Imperial wins the plain name.** `Gallon`, `Quart`, `Pint` and `FluidOunce` are imperial;
 `GallonUs`, `QuartUs`, `PintUs` and `FluidOunceUs` are the US liquid ones. `Cup`, `Tablespoon` and
 `Teaspoon` are US customary, not the metric 250 / 15 / 5 ml measures. `FuelEconomy` predates the
@@ -85,11 +94,13 @@ or milliwatt (`mHz`/`MHz`, `mPa`/`MPa`, `mJ`/`MJ`, `mW`/`MW`).
 point of display, never in an intermediate step.
 
 **`Currency` fetches its rates.** It is the only family that reaches the network: the first
-conversion of a currency requests its rate from api.frankfurter.dev over HTTPS, and the rate is
-then held for the life of the process. Eight currencies are registered — `UnitedStatesDollar`
-(the base unit), `Euro`, `BritishPound`, `JapaneseYen`, `SwissFranc`, `AustralianDollar`,
-`CanadianDollar`, `ChineseYuan` — named after the currency rather than its code, and identified
-by the ISO 4217 code (`'eur'`) or the name in either number (`'euro'`, `'euros'`). Yen and yuan
+conversion of a currency requests its rate from api.frankfurter.dev over HTTPS, through
+`file_get_contents()` (so `allow_url_fopen` must be on), and the rate is then held for the life of
+the process. Thirty-one currencies are registered, with
+`UnitedStatesDollar` as the base unit: the euro, the 29 currencies with an ECB euro reference rate,
+and the new Taiwan dollar. `docs/units.md` lists them. They are named after the currency rather than
+its code (`SwedishKrona`, not `Sek`), and identified by the ISO 4217 code (`'sek'`) or the name in
+either number (`'swedish_krona'`, `'swedish_kronor'`). Yen, yuan, won, baht, rand, ringgit and rupiah
 have no separate plural. A failed request or a day with no published rate throws
 `Exceptions\ExchangeRateException`.
 
@@ -105,9 +116,29 @@ Currency::flushState();                           // both: back to latest, nothi
 That state is static, so under Octane or a queue worker it outlives the request or job. Prefer
 `withDate()` to `useDate()` there, and call `Currency::flushState()` as each request or job starts.
 
-Rates come from api.frankfurter.dev's v2 API, which blends several central banks and carries 165
-currencies. How far back each one goes differs, and a day outside its range throws rather than
-answering with a nearby one. Never quote a `Currency` conversion as a real-time or dealable rate,
+**In tests, fake the rates; never let a test reach the network.** `Currency::fake()` takes how much
+of each currency one dollar buys, as one rate for every day or rates by `Y-m-d` day and `latest`. A
+currency or day it has no rate for throws `Exceptions\ExchangeRateException`, which is also how to
+test the handling of a missing rate. The fake is static like the rest, so the project's base
+`TestCase` should call `Currency::flushState()` in `tearDown()`.
+
+```php
+Currency::fake(['EUR' => 0.9, 'GBP' => ['2020-03-13' => 0.79, 'latest' => 0.75]]);
+Currency::fromEuro(9)->toUnitedStatesDollar()->value;   // 10.0
+
+Currency::assertFetched('EUR');                 // on any day
+Currency::assertFetched('GBP', '2020-03-13');   // on a pinned day, or 'latest'
+Currency::assertNotFetched('JPY');
+Currency::assertNothingFetched();
+```
+
+Rates come from api.frankfurter.dev's v2 API, which blends several central banks and carries more
+than 160 currencies. How far back each one goes differs — the Rates since column in `docs/units.md` —
+and a day before that throws. So does a day with no rate of its own: today until its rates are
+published (leave the day unpinned for the latest rates instead), and many weekends and holidays
+before 2015. Before 1981 for `IcelandicKrona`, 1995 for
+`PolishZloty` and mid-2005 for `RomanianLeu`, the feed quotes the currency those replaced, so never
+pin a day that early for them. Never quote a `Currency` conversion as a real-time or dealable rate,
 and never use it for amounts that have to balance — the value is the same `float` as everywhere
 else in the package.
 
@@ -124,8 +155,8 @@ Length::fromMeters(1234.5)->format(symbol: false, locale: 'nl');  // "1.234,50"
 (string) Length::fromKilometers(7.25);                            // "7.25" — raw, no symbol
 ```
 
-`round()` uses the unit's own precision unless you pass one. It does not agree with `format()` on
-ties: at precision 0, `2.5` formats as `"2"` (half to even) but rounds to `3.0` (half up).
+`round()` uses the unit's own precision unless you pass one. Both it and `format()` round a tie away
+from zero, so at precision 0 `2.5` formats as `"3"` and rounds to `3.0`.
 
 ## Exceptions
 
@@ -135,4 +166,5 @@ ties: at precision 0, `2.5` formats as `"2"` (half to even) but rounds to `3.0` 
 | A unit from another family | `Exceptions\IncompatibleUnitException` |
 | `toX()`/`fromX()` naming no registered identifier | `BadMethodCallException` |
 | A non-numeric value passed to `fromX()` | `TypeError` |
-| No exchange rate for a currency and day, or a failed request | `Exceptions\ExchangeRateException` |
+| No exchange rate for a currency and day, or a failed request (the message says why) | `Exceptions\ExchangeRateException` |
+| A day `useDate()` or `withDate()` cannot parse | `DateMalformedStringException` |

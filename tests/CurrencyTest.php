@@ -4,17 +4,43 @@ declare(strict_types=1);
 
 namespace TimeKing\UnitConversions\Tests;
 
+use Closure;
 use DateTimeImmutable;
+use InvalidArgumentException;
 use LogicException;
+use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\DataProvider;
 use TimeKing\UnitConversions\Currency;
 use TimeKing\UnitConversions\Currency\AustralianDollar;
+use TimeKing\UnitConversions\Currency\BrazilianReal;
 use TimeKing\UnitConversions\Currency\BritishPound;
 use TimeKing\UnitConversions\Currency\CanadianDollar;
 use TimeKing\UnitConversions\Currency\ChineseYuan;
+use TimeKing\UnitConversions\Currency\CzechKoruna;
+use TimeKing\UnitConversions\Currency\DanishKrone;
 use TimeKing\UnitConversions\Currency\Euro;
+use TimeKing\UnitConversions\Currency\HongKongDollar;
+use TimeKing\UnitConversions\Currency\HungarianForint;
+use TimeKing\UnitConversions\Currency\IcelandicKrona;
+use TimeKing\UnitConversions\Currency\IndianRupee;
+use TimeKing\UnitConversions\Currency\IndonesianRupiah;
+use TimeKing\UnitConversions\Currency\IsraeliNewShekel;
 use TimeKing\UnitConversions\Currency\JapaneseYen;
+use TimeKing\UnitConversions\Currency\MalaysianRinggit;
+use TimeKing\UnitConversions\Currency\MexicanPeso;
+use TimeKing\UnitConversions\Currency\NewTaiwanDollar;
+use TimeKing\UnitConversions\Currency\NewZealandDollar;
+use TimeKing\UnitConversions\Currency\NorwegianKrone;
+use TimeKing\UnitConversions\Currency\PhilippinePeso;
+use TimeKing\UnitConversions\Currency\PolishZloty;
+use TimeKing\UnitConversions\Currency\RomanianLeu;
+use TimeKing\UnitConversions\Currency\SingaporeDollar;
+use TimeKing\UnitConversions\Currency\SouthAfricanRand;
+use TimeKing\UnitConversions\Currency\SouthKoreanWon;
+use TimeKing\UnitConversions\Currency\SwedishKrona;
 use TimeKing\UnitConversions\Currency\SwissFranc;
+use TimeKing\UnitConversions\Currency\ThaiBaht;
+use TimeKing\UnitConversions\Currency\TurkishLira;
 use TimeKing\UnitConversions\Currency\UnitedStatesDollar;
 use TimeKing\UnitConversions\Exceptions\ExchangeRateException;
 
@@ -31,12 +57,35 @@ final class CurrencyTest extends FamilyTestCase
      */
     private const array RATES = [
         'AUD' => 1.5884,
+        'BRL' => 4.7734,
         'CAD' => 1.3851,
         'CHF' => 0.94833,
         'CNY' => 6.9947,
+        'CZK' => 23.327,
+        'DKK' => 6.6949,
         'EUR' => 0.89526,
         'GBP' => 0.79426,
+        'HKD' => 7.7817,
+        'HUF' => 303.07,
+        'IDR' => 14687,
+        'ILS' => 3.6547,
+        'INR' => 74.014,
+        'ISK' => 134.09,
         'JPY' => 105.86,
+        'KRW' => 1212.49,
+        'MXN' => 21.689,
+        'MYR' => 4.2779,
+        'NOK' => 10.0317,
+        'NZD' => 1.6274,
+        'PHP' => 50.89,
+        'PLN' => 3.9018,
+        'RON' => 4.3088,
+        'SEK' => 9.7096,
+        'SGD' => 1.4084,
+        'THB' => 31.812,
+        'TRY' => 6.2723,
+        'TWD' => 30.178,
+        'ZAR' => 16.2826,
     ];
 
     protected string $family = Currency::class;
@@ -79,6 +128,9 @@ final class CurrencyTest extends FamilyTestCase
             'australian dollar code' => ['aud', AustralianDollar::class],
             'australian dollar name' => ['australian_dollar', AustralianDollar::class],
             'australian dollar plural' => ['australian_dollars', AustralianDollar::class],
+            'brazilian real code' => ['brl', BrazilianReal::class],
+            'brazilian real name' => ['brazilian_real', BrazilianReal::class],
+            'brazilian real plural' => ['brazilian_reais', BrazilianReal::class],
             'canadian dollar code' => ['cad', CanadianDollar::class],
             'canadian dollar name' => ['canadian_dollar', CanadianDollar::class],
             'canadian dollar plural' => ['canadian_dollars', CanadianDollar::class],
@@ -87,14 +139,75 @@ final class CurrencyTest extends FamilyTestCase
             'swiss franc plural' => ['swiss_francs', SwissFranc::class],
             'chinese yuan code' => ['cny', ChineseYuan::class],
             'chinese yuan name' => ['chinese_yuan', ChineseYuan::class],
+            'czech koruna code' => ['czk', CzechKoruna::class],
+            'czech koruna name' => ['czech_koruna', CzechKoruna::class],
+            'czech koruna plural' => ['czech_korunas', CzechKoruna::class],
+            'danish krone code' => ['dkk', DanishKrone::class],
+            'danish krone name' => ['danish_krone', DanishKrone::class],
+            'danish krone plural' => ['danish_kroner', DanishKrone::class],
             'euro code' => ['eur', Euro::class],
             'euro name' => ['euro', Euro::class],
             'euro plural' => ['euros', Euro::class],
             'british pound code' => ['gbp', BritishPound::class],
             'british pound name' => ['british_pound', BritishPound::class],
             'british pound plural' => ['british_pounds', BritishPound::class],
+            'hong kong dollar code' => ['hkd', HongKongDollar::class],
+            'hong kong dollar name' => ['hong_kong_dollar', HongKongDollar::class],
+            'hong kong dollar plural' => ['hong_kong_dollars', HongKongDollar::class],
+            'hungarian forint code' => ['huf', HungarianForint::class],
+            'hungarian forint name' => ['hungarian_forint', HungarianForint::class],
+            'hungarian forint plural' => ['hungarian_forints', HungarianForint::class],
+            'indonesian rupiah code' => ['idr', IndonesianRupiah::class],
+            'indonesian rupiah name' => ['indonesian_rupiah', IndonesianRupiah::class],
+            'israeli new shekel code' => ['ils', IsraeliNewShekel::class],
+            'israeli new shekel name' => ['israeli_new_shekel', IsraeliNewShekel::class],
+            'israeli new shekel plural' => ['israeli_new_shekels', IsraeliNewShekel::class],
+            'indian rupee code' => ['inr', IndianRupee::class],
+            'indian rupee name' => ['indian_rupee', IndianRupee::class],
+            'indian rupee plural' => ['indian_rupees', IndianRupee::class],
+            'icelandic krona code' => ['isk', IcelandicKrona::class],
+            'icelandic krona name' => ['icelandic_krona', IcelandicKrona::class],
+            'icelandic krona plural' => ['icelandic_kronur', IcelandicKrona::class],
             'japanese yen code' => ['jpy', JapaneseYen::class],
             'japanese yen name' => ['japanese_yen', JapaneseYen::class],
+            'south korean won code' => ['krw', SouthKoreanWon::class],
+            'south korean won name' => ['south_korean_won', SouthKoreanWon::class],
+            'mexican peso code' => ['mxn', MexicanPeso::class],
+            'mexican peso name' => ['mexican_peso', MexicanPeso::class],
+            'mexican peso plural' => ['mexican_pesos', MexicanPeso::class],
+            'malaysian ringgit code' => ['myr', MalaysianRinggit::class],
+            'malaysian ringgit name' => ['malaysian_ringgit', MalaysianRinggit::class],
+            'norwegian krone code' => ['nok', NorwegianKrone::class],
+            'norwegian krone name' => ['norwegian_krone', NorwegianKrone::class],
+            'norwegian krone plural' => ['norwegian_kroner', NorwegianKrone::class],
+            'new zealand dollar code' => ['nzd', NewZealandDollar::class],
+            'new zealand dollar name' => ['new_zealand_dollar', NewZealandDollar::class],
+            'new zealand dollar plural' => ['new_zealand_dollars', NewZealandDollar::class],
+            'philippine peso code' => ['php', PhilippinePeso::class],
+            'philippine peso name' => ['philippine_peso', PhilippinePeso::class],
+            'philippine peso plural' => ['philippine_pesos', PhilippinePeso::class],
+            'polish zloty code' => ['pln', PolishZloty::class],
+            'polish zloty name' => ['polish_zloty', PolishZloty::class],
+            'polish zloty plural' => ['polish_zlotys', PolishZloty::class],
+            'romanian leu code' => ['ron', RomanianLeu::class],
+            'romanian leu name' => ['romanian_leu', RomanianLeu::class],
+            'romanian leu plural' => ['romanian_lei', RomanianLeu::class],
+            'swedish krona code' => ['sek', SwedishKrona::class],
+            'swedish krona name' => ['swedish_krona', SwedishKrona::class],
+            'swedish krona plural' => ['swedish_kronor', SwedishKrona::class],
+            'singapore dollar code' => ['sgd', SingaporeDollar::class],
+            'singapore dollar name' => ['singapore_dollar', SingaporeDollar::class],
+            'singapore dollar plural' => ['singapore_dollars', SingaporeDollar::class],
+            'thai baht code' => ['thb', ThaiBaht::class],
+            'thai baht name' => ['thai_baht', ThaiBaht::class],
+            'turkish lira code' => ['try', TurkishLira::class],
+            'turkish lira name' => ['turkish_lira', TurkishLira::class],
+            'turkish lira plural' => ['turkish_liras', TurkishLira::class],
+            'new taiwan dollar code' => ['twd', NewTaiwanDollar::class],
+            'new taiwan dollar name' => ['new_taiwan_dollar', NewTaiwanDollar::class],
+            'new taiwan dollar plural' => ['new_taiwan_dollars', NewTaiwanDollar::class],
+            'south african rand code' => ['zar', SouthAfricanRand::class],
+            'south african rand name' => ['south_african_rand', SouthAfricanRand::class],
         ];
     }
 
@@ -103,12 +216,35 @@ final class CurrencyTest extends FamilyTestCase
         return [
             'united states dollar' => ['usd', UnitedStatesDollar::class, 1, 1.0],
             'australian dollar' => ['aud', AustralianDollar::class, 1, 1 / self::RATES['AUD']],
+            'brazilian real' => ['brl', BrazilianReal::class, 1, 1 / self::RATES['BRL']],
             'canadian dollar' => ['cad', CanadianDollar::class, 1, 1 / self::RATES['CAD']],
             'swiss franc' => ['chf', SwissFranc::class, 1, 1 / self::RATES['CHF']],
             'chinese yuan' => ['cny', ChineseYuan::class, 1, 1 / self::RATES['CNY']],
+            'czech koruna' => ['czk', CzechKoruna::class, 1, 1 / self::RATES['CZK']],
+            'danish krone' => ['dkk', DanishKrone::class, 1, 1 / self::RATES['DKK']],
             'euro' => ['eur', Euro::class, 1, 1 / self::RATES['EUR']],
             'british pound' => ['gbp', BritishPound::class, 1, 1 / self::RATES['GBP']],
+            'hong kong dollar' => ['hkd', HongKongDollar::class, 1, 1 / self::RATES['HKD']],
+            'hungarian forint' => ['huf', HungarianForint::class, 1, 1 / self::RATES['HUF']],
+            'indonesian rupiah' => ['idr', IndonesianRupiah::class, 1, 1 / self::RATES['IDR']],
+            'israeli new shekel' => ['ils', IsraeliNewShekel::class, 1, 1 / self::RATES['ILS']],
+            'indian rupee' => ['inr', IndianRupee::class, 1, 1 / self::RATES['INR']],
+            'icelandic krona' => ['isk', IcelandicKrona::class, 1, 1 / self::RATES['ISK']],
             'japanese yen' => ['jpy', JapaneseYen::class, 1, 1 / self::RATES['JPY']],
+            'south korean won' => ['krw', SouthKoreanWon::class, 1, 1 / self::RATES['KRW']],
+            'mexican peso' => ['mxn', MexicanPeso::class, 1, 1 / self::RATES['MXN']],
+            'malaysian ringgit' => ['myr', MalaysianRinggit::class, 1, 1 / self::RATES['MYR']],
+            'norwegian krone' => ['nok', NorwegianKrone::class, 1, 1 / self::RATES['NOK']],
+            'new zealand dollar' => ['nzd', NewZealandDollar::class, 1, 1 / self::RATES['NZD']],
+            'philippine peso' => ['php', PhilippinePeso::class, 1, 1 / self::RATES['PHP']],
+            'polish zloty' => ['pln', PolishZloty::class, 1, 1 / self::RATES['PLN']],
+            'romanian leu' => ['ron', RomanianLeu::class, 1, 1 / self::RATES['RON']],
+            'swedish krona' => ['sek', SwedishKrona::class, 1, 1 / self::RATES['SEK']],
+            'singapore dollar' => ['sgd', SingaporeDollar::class, 1, 1 / self::RATES['SGD']],
+            'thai baht' => ['thb', ThaiBaht::class, 1, 1 / self::RATES['THB']],
+            'turkish lira' => ['try', TurkishLira::class, 1, 1 / self::RATES['TRY']],
+            'new taiwan dollar' => ['twd', NewTaiwanDollar::class, 1, 1 / self::RATES['TWD']],
+            'south african rand' => ['zar', SouthAfricanRand::class, 1, 1 / self::RATES['ZAR']],
         ];
     }
 
@@ -121,6 +257,32 @@ final class CurrencyTest extends FamilyTestCase
             'zero' => [0],
             'negative' => [-0.89526],
             'numeric string' => ['0.89526'],
+        ];
+    }
+
+    /**
+     * @return array<string, array{array<string, float|int|array<string, float|int>>}>
+     */
+    public static function unusableFakes(): array
+    {
+        return [
+            'zero' => [['EUR' => 0]],
+            'negative on one day' => [['EUR' => ['2020-03-13' => 0.9, '2020-03-14' => -0.9]]],
+        ];
+    }
+
+    /**
+     * Each run after the euro was converted on 2020-03-13, and nothing else.
+     *
+     * @return array<string, array{Closure(): void, string}>
+     */
+    public static function failingAssertions(): array
+    {
+        return [
+            'fetched' => [fn () => Currency::assertFetched('GBP'), 'GBP was not fetched. Fetched: EUR on 2020-03-13.'],
+            'fetched on a day' => [fn () => Currency::assertFetched('EUR', 'latest'), 'EUR at the latest rates was not fetched.'],
+            'not fetched' => [fn () => Currency::assertNotFetched('EUR'), 'EUR was fetched.'],
+            'nothing fetched' => [fn () => Currency::assertNothingFetched(), 'Nothing should have been fetched. Fetched: EUR on 2020-03-13.'],
         ];
     }
 
@@ -221,22 +383,26 @@ final class CurrencyTest extends FamilyTestCase
         ], FakeExchangeRates::$requests);
     }
 
+    // The warning PHP raises for the failed request is what says why, so it ends up in the message.
     public function test_throws_when_the_rate_cannot_be_fetched(): void
     {
         FakeExchangeRates::$fails = true;
 
         $this->expectException(ExchangeRateException::class);
-        $this->expectExceptionMessageIs('Could not fetch the EUR exchange rate for 2020-03-13.');
+        $this->expectExceptionMessageMatches('/^Could not fetch the EUR exchange rate for 2020-03-13: file_get_contents\(.+\): Failed to open stream/');
 
-        // A failed stream makes file_get_contents warn, and PHPUnit reports that warning even though
-        // the call suppresses it, so its handler steps aside for the length of the call.
-        set_error_handler(static fn (): bool => true);
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+    }
 
-        try {
-            Currency::fromEuro(10)->toUnitedStatesDollar();
-        } finally {
-            restore_error_handler();
-        }
+    public function test_names_the_latest_rates_when_no_day_is_pinned(): void
+    {
+        FakeExchangeRates::$fails = true;
+        Currency::useDate(null);
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageMatches('/^Could not fetch the latest EUR exchange rate: /');
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
     }
 
     public function test_throws_when_the_response_carries_no_rate(): void
@@ -260,6 +426,17 @@ final class CurrencyTest extends FamilyTestCase
         Currency::fromEuro(10)->toUnitedStatesDollar();
     }
 
+    // The feed answers a day without a rate of its own with the most recent one before it.
+    public function test_throws_when_the_rate_is_for_another_day(): void
+    {
+        FakeExchangeRates::$answersFor = '2020-03-12';
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageIs('No EUR exchange rate was published for 2020-03-13.');
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+    }
+
     // JSON has no separate float type, so a whole-number rate can arrive as an integer.
     public function test_accepts_a_rate_served_as_a_whole_number(): void
     {
@@ -276,5 +453,164 @@ final class CurrencyTest extends FamilyTestCase
 
         // The yen has no minor unit, so its precision is zero rather than the usual two.
         $this->assertSame('1,235 JPY', Currency::fromJapaneseYen(1234.7)->format(locale: 'en'));
+    }
+
+    // -----------------
+
+    // A faked rate is quoted like the feed's: 0.9 euro to the dollar makes 9 euro worth 10 dollars.
+    public function test_converts_at_a_faked_rate_without_reaching_the_feed(): void
+    {
+        Currency::fake(['EUR' => 0.9]);
+
+        $this->assertUnitValue(10.0, Currency::fromEuro(9)->toUnitedStatesDollar()->value);
+        $this->assertSame([], FakeExchangeRates::$requests);
+    }
+
+    public function test_uses_a_single_faked_rate_on_every_day(): void
+    {
+        Currency::fake(['EUR' => 0.5]);
+
+        $this->assertUnitValue(20.0, Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+        $this->assertUnitValue(20.0, Currency::withDate('2021-01-04', fn () => Currency::fromEuro(10)->toUnitedStatesDollar())->value);
+        $this->assertUnitValue(20.0, Currency::withDate(null, fn () => Currency::fromEuro(10)->toUnitedStatesDollar())->value);
+    }
+
+    public function test_uses_faked_rates_per_day_only_on_the_days_they_list(): void
+    {
+        Currency::fake(['GBP' => ['2020-03-13' => 0.8, 'latest' => 0.5]]);
+
+        $this->assertUnitValue(10.0, Currency::fromBritishPound(8)->toUnitedStatesDollar()->value);
+        $this->assertUnitValue(16.0, Currency::withDate(null, fn () => Currency::fromBritishPound(8)->toUnitedStatesDollar())->value);
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageIs('No GBP exchange rate was faked for 2020-03-14.');
+
+        Currency::withDate('2020-03-14', fn () => Currency::fromBritishPound(8)->toUnitedStatesDollar());
+    }
+
+    // The feed would serve this rate, so the message is what shows the conversion never reached it.
+    public function test_throws_for_a_currency_the_fake_has_no_rate_for(): void
+    {
+        Currency::fake();
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageIs('No EUR exchange rate was faked for 2020-03-13.');
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+    }
+
+    public function test_names_the_latest_rates_when_the_fake_has_none(): void
+    {
+        Currency::fake();
+        Currency::useDate(null);
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageIs('No latest EUR exchange rate was faked.');
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+    }
+
+    public function test_accepts_faked_currency_codes_in_any_case(): void
+    {
+        Currency::fake(['eur' => 0.5]);
+
+        $this->assertUnitValue(20.0, Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+    }
+
+    /**
+     * @param  array<string, float|int|array<string, float|int>>  $rates
+     */
+    #[DataProvider('unusableFakes')]
+    public function test_refuses_a_faked_rate_that_is_not_more_than_zero(array $rates): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIs('The faked EUR exchange rate has to be more than zero.');
+
+        Currency::fake($rates);
+    }
+
+    public function test_forgets_the_rates_fetched_before_it_was_faked(): void
+    {
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+        Currency::fake(['EUR' => 0.5]);
+
+        $this->assertUnitValue(20.0, Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+    }
+
+    public function test_replaces_an_earlier_fake(): void
+    {
+        Currency::fake(['EUR' => 0.5]);
+        Currency::fake(['GBP' => 0.8]);
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageIs('No EUR exchange rate was faked for 2020-03-13.');
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+    }
+
+    public function test_stops_faking_once_the_state_is_flushed(): void
+    {
+        Currency::fake(['EUR' => 0.5]);
+        Currency::flushState();
+        Currency::useDate('2020-03-13');
+
+        $this->assertUnitValue(10 / self::RATES['EUR'], Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+        $this->assertCount(1, FakeExchangeRates::$requests);
+    }
+
+    public function test_asserts_which_rates_were_fetched(): void
+    {
+        Currency::fake(['EUR' => 0.9, 'GBP' => 0.8]);
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+        Currency::withDate(null, fn () => Currency::fromEuro(10)->toUnitedStatesDollar());
+
+        Currency::assertFetched('EUR');
+        Currency::assertFetched('eur', '2020-03-13');
+        Currency::assertFetched('EUR', 'latest');
+        Currency::assertNotFetched('GBP');
+        Currency::assertNotFetched('EUR', '2021-01-04');
+    }
+
+    public function test_asserts_that_nothing_was_fetched(): void
+    {
+        Currency::fake(['EUR' => 0.9]);
+
+        Currency::assertNothingFetched();
+    }
+
+    /**
+     * @param  Closure(): void  $assertion
+     */
+    #[DataProvider('failingAssertions')]
+    public function test_fails_an_assertion_that_does_not_hold(Closure $assertion, string $message): void
+    {
+        Currency::fake(['EUR' => 0.9]);
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage($message);
+
+        $assertion();
+    }
+
+    // Comparing converts, so it asks for rates like any conversion.
+    public function test_compares_amounts_at_their_rates(): void
+    {
+        Currency::fake(['EUR' => 0.9, 'GBP' => 0.8]);
+
+        $this->assertTrue(Currency::fromEuro(9)->isEqualTo(Currency::fromUnitedStatesDollar(10)));
+        $this->assertTrue(Currency::fromBritishPound(9)->isGreaterThan(Currency::fromEuro(9)));
+
+        Currency::assertFetched('GBP', '2020-03-13');
+    }
+
+    // Without a fake nothing is recorded, so an assertion would pass or fail for the wrong reason.
+    public function test_refuses_to_assert_without_a_fake(): void
+    {
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('Currency::fake() has to be called before its rates can be asserted.');
+
+        Currency::assertNothingFetched();
     }
 }

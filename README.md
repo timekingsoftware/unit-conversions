@@ -27,7 +27,7 @@ composer require timeking/unit-conversions
 Requires PHP 8.5 with the `intl` extension, and has no runtime dependencies. There is nothing to
 register: inside a Laravel application it picks up the locale set through `Illuminate\Support\Number`
 on its own, and outside of one it formats with intl's default locale. Only [`Currency`](#currency)
-reaches the network, and only when a currency is actually converted.
+reaches the network, and only when a currency is actually converted, which needs `allow_url_fopen`.
 
 ## Concepts
 
@@ -110,12 +110,51 @@ For `Temperature` the operand is a **difference**, not a reading, because the sc
 Temperature::fromCelsius(20)->add(new Fahrenheit(9))->value; // 25.0 (°C) — a 9 °F rise is 5 °C
 ```
 
-`round()` uses the unit's own precision unless you pass one:
+`round()` uses the unit's own precision unless you pass one, and rounds a tie away from zero, as
+`format()` does:
 
 ```php
 Mass::fromPounds(10)->toKilograms()->round()->value;   // 4.54
 Mass::fromPounds(10)->toKilograms()->round(4)->value;  // 4.5359
 ```
+
+## Comparing
+
+Any two values of the same family compare, whatever their units. As with `add()`, a plain number is
+taken to be in the unit you called the method on.
+
+```php
+use TimeKing\UnitConversions\Length;
+use TimeKing\UnitConversions\Mass;
+
+Length::fromKilometers(1)->isEqualTo(Length::fromMeters(1000));   // true
+Mass::fromPounds(50)->isGreaterThan(Mass::fromKilograms(20));      // true: 50 lb is 22.68 kg
+Mass::fromKilograms(20)->isLessThanOrEqualTo(20);                  // true
+
+// isGreaterThanOrEqualTo() and isLessThan() complete the set.
+```
+
+`compareTo()` returns -1, 0 or 1, which is what `usort()` needs to sort values in mixed units. `min()` and
+`max()` return one of the values exactly as it was passed in, still in its own unit, and the first of
+equal values wins:
+
+```php
+usort($parcels, fn (Mass $a, Mass $b) => $a->compareTo($b));
+
+Length::max(Length::fromMiles(1), Length::fromKilometers(1.5), Length::fromFeet(5000));   // Mile(1.0)
+```
+
+Floats pick up rounding in a conversion, so two values within a relative 1e-9 of each other count as
+equal, and every comparison agrees with that: nothing is ever both equal and greater. Both sides are
+compared in the family's base unit, so `$a->isGreaterThan($b)` always agrees with `$b->isLessThan($a)`.
+Two families behave in ways worth knowing:
+
+- `Temperature` compares readings, not differences, which is the opposite of `add()`: 0 °C is greater
+  than 0 °F, and `Temperature::fromCelsius(31)->isGreaterThan(30)` means warmer than 30 °C.
+- `FuelEconomy` compares economy, so using less fuel is greater: 5 l/100km is greater than 6 l/100km,
+  and equal to 20 km/l.
+
+Comparing two currencies converts them, so it needs their rates like any conversion.
 
 ## Formatting
 
@@ -139,11 +178,12 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 `Currency` behaves like every other family, with one difference: a rate is not a constant, so a
 conversion only means something for a given day. It converts through the exchange rates published by
 [Frankfurter](https://frankfurter.dev)'s v2 API, which blends the rates of several central banks and
-carries 165 currencies.
+carries more than 160 currencies.
 
-Eight of them are registered: `UnitedStatesDollar` (the base unit), `Euro`, `BritishPound`,
-`JapaneseYen`, `SwissFranc`, `AustralianDollar`, `CanadianDollar` and `ChineseYuan`. Adding another of
-the 165 is [a small change](CONTRIBUTING.md#adding-a-currency).
+Thirty-one of them are registered, with `UnitedStatesDollar` as the base unit: the euro, the 29
+currencies the European Central Bank publishes a daily euro reference rate for, and the new Taiwan
+dollar. [`docs/units.md`](docs/units.md#currency) lists them, with how far back each one's rates go.
+Adding another is [a small change](CONTRIBUTING.md#adding-a-currency).
 
 ```php
 use TimeKing\UnitConversions\Currency;
@@ -154,7 +194,7 @@ Currency::from(100, 'eur')->to('jpy');             // JapaneseYen, converted thr
 
 Units are identified by their ISO 4217 code (`'eur'`) or their name, singular or plural (`'euro'`,
 `'euros'`, `'united_states_dollars'`). The code doubles as the symbol, so `format()` gives
-`"100.00 AUD"` rather than a `$` that could be read as any of three other dollars here.
+`"100.00 AUD"` rather than a `$` that could be read as any of six other dollars here.
 
 `useDate()` pins conversions to the rates published for a particular day, and `withDate()` pins one
 for the length of a callback only. Apart from them and the flush methods below, the value objects,
@@ -173,7 +213,9 @@ Currency::withDate('2020-03-13', fn () => Currency::fromEuro(100)->toUnitedState
 ```
 
 Rates are fetched over HTTPS the first time a currency is converted — one request per currency, asking
-only for the one being converted — and then kept for the life of the process:
+only for the one being converted — and then kept for the life of the process. The request goes through
+`file_get_contents()`, so PHP's `allow_url_fopen` has to be on. When a request fails, the exception
+message carries PHP's own reason, such as a 404 or that setting being off.
 
 ```php
 Currency::flushRates();   // forget the rates fetched so far
@@ -189,9 +231,60 @@ Event::listen(\Laravel\Octane\Events\RequestReceived::class, fn () => Currency::
 Queue::before(fn () => Currency::flushState());
 ```
 
-How far back a currency goes is its own — the feed carries a start date per code — and a day outside
-that range throws rather than quietly answering with a nearby one. A weekend is not special: the feed
-quotes it, so it does not fall back to the Friday.
+How far back a currency goes is its own — the feed carries a start date per code — and a day before
+it throws. So does any other day the feed has no rate of its own for, rather than borrowing an earlier
+day's. That includes today until its rates are published, so leave the day unpinned to convert at the
+latest rates. Every registered currency is quoted on weekends and holidays from 2015 on, but many
+were not before then, so an older weekend or holiday may throw where the working day before it would
+not.
+
+### Testing code that converts currencies
+
+`Currency::fake()` stands in for the feed, so a test converts at rates it chose and never reaches the
+network. Rates are quoted the way the feed quotes them: how much of the currency one dollar buys.
+
+```php
+Currency::fake([
+    'EUR' => 0.9,                                        // $1 buys €0.90, on every day and at the latest rates
+    'GBP' => ['2020-03-13' => 0.79, 'latest' => 0.75],   // only on the days listed
+]);
+
+Currency::fromEuro(9)->toUnitedStatesDollar()->value;   // 10.0
+```
+
+A currency or day the fake has no rate for throws `ExchangeRateException`, just as a real one without
+a rate does, so leaving one out is how to test what your code does when a rate is missing.
+`Currency::fake()` with no rates at all shuts the feed out entirely.
+
+The fake records each currency and day a conversion asked for, and asserts on them:
+
+```php
+Currency::assertFetched('EUR');                 // on any day
+Currency::assertFetched('GBP', '2020-03-13');   // on a pinned day, or 'latest'
+Currency::assertNotFetched('JPY');
+Currency::assertNothingFetched();
+```
+
+The assertions are PHPUnit's, so they work under Pest as well. Like the rest of the family's state, the
+fake is static and outlives the test that set it, so flush it after every test. Faking in `setUp()`
+as well means no test can reach the network by accident. In your base `TestCase`, which Pest tests
+extend too:
+
+```php
+protected function setUp(): void
+{
+    parent::setUp();
+
+    Currency::fake();
+}
+
+protected function tearDown(): void
+{
+    Currency::flushState();
+
+    parent::tearDown();
+}
+```
 
 ## Exceptions
 
@@ -200,7 +293,8 @@ quotes it, so it does not fall back to the Friday.
 | Unknown identifier, e.g. `Length::from(1, 'parsec')` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
 | Unit from another family, e.g. `Area::fromSquareMeters(1)->to(Meter::class)` | `TimeKing\UnitConversions\Exceptions\IncompatibleUnitException` |
 | Unsupported magic method, e.g. `Length::fromMeters(1)->toParsecs()` | `BadMethodCallException` |
-| No exchange rate for a currency and day, e.g. `Currency::useDate('1998-01-05')` | `TimeKing\UnitConversions\Exceptions\ExchangeRateException` |
+| No exchange rate for a currency and day, e.g. `Currency::withDate('1998-01-05', fn () => Currency::fromEuro(1)->toUnitedStatesDollar())`, or a failed request | `TimeKing\UnitConversions\Exceptions\ExchangeRateException` |
+| A day that cannot be parsed, e.g. `Currency::useDate('someday')` | `DateMalformedStringException` |
 
 ## Notes
 
@@ -220,9 +314,11 @@ quotes it, so it does not fall back to the Friday.
 - `Currency` units are named after the currency rather than its code — `UnitedStatesDollar`, not `Usd`
   — which keeps them consistent with the rest of the package, and codes would not extend to the rest
   of the feed anyway, since `Try` cannot be a class name in PHP. They accept both the singular and the
-  plural name, except where English has no separate plural: `'japanese_yen'` and `'chinese_yuan'` stay
-  as they are, like `'horsepower'` and `'hertz'`. A currency declares no factor at all — the family
-  holds the conversion, because a rate is fetched rather than defined.
+  plural name, using the plural English borrows along with the word where it has one (`'swedish_kronor'`,
+  `'romanian_lei'`, `'brazilian_reais'`). Where English has no separate plural, the singular stands
+  alone: `'japanese_yen'`, `'south_korean_won'` and `'south_african_rand'` stay as they are, like
+  `'horsepower'` and `'hertz'`. A currency declares no factor at all — the family holds the
+  conversion, because a rate is fetched rather than defined.
 - Money is held in the same `float` as every other value, so `Currency` is for display-grade
   conversion. Amounts that have to balance belong in a minor-unit integer type, not here.
 
@@ -247,7 +343,7 @@ and a checklist to run before opening a pull request.
 composer install
 composer check     # parallel-lint, pint --test, phpstan (level 10), phpunit
 composer test      # phpunit only
-composer coverage  # phpunit --coverage-text, needs a coverage driver
+composer coverage  # phpunit with coverage, failing below 100% of src/; needs a coverage driver
 composer pint      # apply formatting
 ```
 
