@@ -509,14 +509,20 @@ final class CurrencyTest extends FamilyTestCase
         Currency::fake(['EUR' => ['someday' => 0.9]]);
     }
 
+    // Caught the way an app would, which PHPStan only accepts because Currency declares the exception
+    // on its magic methods.
     public function test_throws_for_a_currency_the_fake_has_no_rate_for(): void
     {
         Currency::fake();
 
-        $this->expectException(ExchangeRateException::class);
-        $this->expectExceptionMessageIs('No EUR exchange rate was faked for 2020-03-13.');
+        try {
+            Currency::fromEuro(10)->toUnitedStatesDollar();
+            $this->fail('Converting a currency the fake has no rate for should throw.');
+        } catch (ExchangeRateException $exception) {
+            $this->assertSame('No EUR exchange rate was faked for 2020-03-13.', $exception->getMessage());
+        }
 
-        Currency::fromEuro(10)->toUnitedStatesDollar();
+        $this->assertSame([], FakeExchangeRates::$requests);
     }
 
     public function test_names_the_latest_rates_when_the_fake_has_none(): void

@@ -54,7 +54,12 @@ Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base uni
 `Currency` implements them on the *family* instead of per unit, because the factor is an exchange rate
 fetched from api.frankfurter.dev's v2 API (`/v2/rate/USD/{code}`, optional `?date=`) at conversion
 time — note v1 exists and carries only the 30 ECB currencies. Its units declare only their ISO code as
-`$symbol`, and `useDate()`/`withDate()`, `flushRates()`/`flushState()`, a process-lifetime rate cache
+`$symbol`. It also overrides `__call()`/`__callStatic()` as bare pass-throughs, only so their `@throws`
+can name `ExchangeRateException`: PHPStan takes the magic methods' exceptions from there, and without
+it, an app's `catch` for a missing rate is reported as dead code. Do not delete them as redundant, and do
+not move the exception up to `Unit`, where it would claim `Length` conversions can throw it.
+`CurrencyTest` catches the exception around a magic conversion, so `composer stan` fails if they go.
+Beyond that, `useDate()`/`withDate()`, `flushRates()`/`flushState()`, a process-lifetime rate cache
 and the test fake (`fake()` plus `assertFetched()`/`assertNotFetched()`/`assertNothingFetched()`) are
 the whole of its extra API. That state is static, so it outlives a request under Octane: anything
 added to it must be reset by `flushState()`. The assertions are the only reference `src/` makes to

@@ -41,6 +41,9 @@ use TimeKing\UnitConversions\Currency\ThaiBaht;
 use TimeKing\UnitConversions\Currency\TurkishLira;
 use TimeKing\UnitConversions\Currency\UnitedStatesDollar;
 use TimeKing\UnitConversions\Exceptions\ExchangeRateException;
+use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
+use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
+use TypeError;
 
 /**
  * Money, converted through the exchange rates published by api.frankfurter.dev, which blends the
@@ -371,6 +374,34 @@ abstract class Currency extends Unit
         $fetched = array_map(static fn (array $fetched): string => self::describe(...$fetched), self::$fetched);
 
         return 'Fetched: '.($fetched === [] ? 'nothing' : implode(', ', $fetched)).'.';
+    }
+
+    // -----------------
+
+    /**
+     * Here only for its `@throws`: PHPStan takes the magic methods' exceptions from this docblock,
+     * and without the rate exception it calls an app's `catch` for one dead code.
+     *
+     * @param  array<int, mixed>  $parameters
+     *
+     * @throws ExchangeRateException|InvalidUnitException|IncompatibleUnitException
+     * @throws TypeError If the value passed to a magic from method is not a number.
+     */
+    public static function __callStatic(string $name, array $parameters = []): Unit
+    {
+        return parent::__callStatic($name, $parameters);
+    }
+
+    /**
+     * Here only for its `@throws`, as `__callStatic()` is.
+     *
+     * @param  array<int, mixed>  $parameters
+     *
+     * @throws ExchangeRateException|InvalidUnitException|IncompatibleUnitException
+     */
+    public function __call(string $name, array $parameters = []): Unit
+    {
+        return parent::__call($name, $parameters);
     }
 
     // -----------------
