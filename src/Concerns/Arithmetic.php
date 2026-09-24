@@ -78,7 +78,7 @@ trait Arithmetic
     public function divide(Unit|float|int $divisor): static|float
     {
         return $divisor instanceof Unit
-            ? $this->toBaseUnit()->value / $divisor->to($this->baseUnit)->value
+            ? $this->toBaseValue($this->value) / $divisor->convertTo($this->baseUnit)->value
             : new static($this->value / $divisor);
     }
 
@@ -90,8 +90,16 @@ trait Arithmetic
      */
     public function round(?int $precision = null): static
     {
+        return new static($this->roundedValue($precision));
+    }
+
+    /**
+     * The value rounded as `round()` rounds it, for `format()`, which needs only the number.
+     */
+    protected function roundedValue(?int $precision): float
+    {
         // Adding zero turns a -0.0, which a value rounded up to zero keeps, into 0.0.
-        return new static(round($this->value, $precision ?? $this->precision) + 0.0);
+        return round($this->value, $precision ?? $this->precision) + 0.0;
     }
 
     /**
@@ -105,7 +113,7 @@ trait Arithmetic
      */
     protected function amountInThisUnit(Unit|float|int $amount): float
     {
-        return $amount instanceof Unit ? $amount->to(static::class)->value : (float) $amount;
+        return $amount instanceof Unit ? $amount->convertTo(static::class)->value : (float) $amount;
     }
 
     /**
@@ -125,7 +133,7 @@ trait Arithmetic
     {
         static::ensureInFamily($first, 'add up');
 
-        return new $first(array_sum(array_map(static fn (Unit $unit): float => $unit->to($first::class)->value, [$first, ...$others])));
+        return new $first(array_sum(array_map(static fn (Unit $unit): float => $unit->convertTo($first::class)->value, [$first, ...$others])));
     }
 
     /**

@@ -40,6 +40,22 @@ abstract class Unit implements JsonSerializable, Stringable
      */
     private static array $formatters = [];
 
+    /**
+     * The family of each unit class asked about, so the class hierarchy is walked once per class.
+     * Keyed by declared class name, so it holds at most one entry per class.
+     *
+     * @var array<string, class-string<Unit>>
+     */
+    private static array $families = [];
+
+    /**
+     * The unit each magic method names, keyed by class and method, so a name is snake-cased and
+     * looked up once. Method names come from code, so there are only ever a few.
+     *
+     * @var array<string, class-string<Unit>>
+     */
+    private static array $magicMethods = [];
+
     // -----------------
 
     final public function __construct(float|int $value)
@@ -56,18 +72,16 @@ abstract class Unit implements JsonSerializable, Stringable
      */
     public static function __callStatic(string $name, array $parameters = []): Unit
     {
-        if (str_starts_with($name, 'from')) {
-            $identifier = static::identifierFromMethod($name, 'from');
+        $unit = str_starts_with($name, 'from') ? static::unitOfMagicMethod($name, 'from') : null;
 
-            if (static::classFromIdentifier($identifier) !== null) {
-                $value = $parameters[0] ?? null;
+        if ($unit !== null) {
+            $value = $parameters[0] ?? null;
 
-                if (is_float($value) === false && is_int($value) === false) {
-                    throw new TypeError(sprintf('Argument #1 ($value) passed to %s::%s() must be of type float|int, %s given.', static::class, $name, get_debug_type($value)));
-                }
-
-                return static::from($value, $identifier);
+            if (is_float($value) === false && is_int($value) === false) {
+                throw new TypeError(sprintf('Argument #1 ($value) passed to %s::%s() must be of type float|int, %s given.', static::class, $name, get_debug_type($value)));
             }
+
+            return static::fromUnit($value, $unit);
         }
 
         throw new BadMethodCallException(sprintf('Method %s::%s does not exist.', static::class, $name));
@@ -81,12 +95,10 @@ abstract class Unit implements JsonSerializable, Stringable
      */
     public function __call(string $name, array $parameters = []): Unit
     {
-        if (str_starts_with($name, 'to')) {
-            $identifier = static::identifierFromMethod($name, 'to');
+        $unit = str_starts_with($name, 'to') ? static::unitOfMagicMethod($name, 'to') : null;
 
-            if (static::classFromIdentifier($identifier) !== null) {
-                return $this->to($identifier);
-            }
+        if ($unit !== null) {
+            return $this->convertTo($unit);
         }
 
         throw new BadMethodCallException(sprintf('Method %s::%s does not exist.', static::class, $name));
@@ -124,7 +136,18 @@ abstract class Unit implements JsonSerializable, Stringable
      */
     public static function from(float|int $value, string $unit): Unit
     {
-        $unit = static::resolveUnitClass($unit);
+        return static::fromUnit($value, static::resolveUnitClass($unit));
+    }
+
+    /**
+     * `from()` for a unit class that is already resolved.
+     *
+     * @param  class-string<Unit>  $unit
+     *
+     * @throws IncompatibleUnitException If the unit belongs to another family.
+     */
+    protected static function fromUnit(float|int $value, string $unit): Unit
+    {
         $family = static::familyOf(static::class);
 
         if (static::familyOf($unit) !== $family) {
@@ -137,7 +160,7 @@ abstract class Unit implements JsonSerializable, Stringable
             return $instance;
         }
 
-        return static::fromBase($instance->toBaseUnit()->value);
+        return static::fromBase($instance->toBaseValue($instance->value));
     }
 
     /**
@@ -151,8 +174,18 @@ abstract class Unit implements JsonSerializable, Stringable
      */
     public function to(string $unit): self
     {
-        $unit = static::resolveUnitClass($unit);
+        return $this->convertTo(static::resolveUnitClass($unit));
+    }
 
+    /**
+     * `to()` for a unit class that is already resolved, as the package's own conversions have it.
+     *
+     * @param  class-string<Unit>  $unit
+     *
+     * @throws IncompatibleUnitException If the unit belongs to another family.
+     */
+    protected function convertTo(string $unit): self
+    {
         // Already in that unit, and immutable, so the detour through the base unit would only add
         // float noise, or for a currency a rate to fetch.
         if ($unit === static::class) {
@@ -163,7 +196,7 @@ abstract class Unit implements JsonSerializable, Stringable
             throw new IncompatibleUnitException('Cannot convert from '.$this::class.' to '.$unit.'.');
         }
 
-        return $unit::fromBase($this->toBaseUnit()->value);
+        return $unit::fromBase($this->toBaseValue($this->value));
     }
 
     /**
@@ -185,14 +218,19 @@ abstract class Unit implements JsonSerializable, Stringable
      */
     protected static function familyOf(string $unit): string
     {
-        $parent = get_parent_class($unit);
-
-        while ($parent !== false && $parent !== Unit::class && is_a($parent, Unit::class, true)) {
-            $unit = $parent;
-            $parent = get_parent_class($unit);
+        if (isset(self::$families[$unit])) {
+            return self::$families[$unit];
         }
 
-        return $unit;
+        $family = $unit;
+        $parent = get_parent_class($family);
+
+        while ($parent !== false && $parent !== Unit::class && is_a($parent, Unit::class, true)) {
+            $family = $parent;
+            $parent = get_parent_class($family);
+        }
+
+        return self::$families[$unit] = $family;
     }
 
     /**
@@ -230,11 +268,12 @@ abstract class Unit implements JsonSerializable, Stringable
         $unit = static::squish($unit);
 
         if (str_contains($unit, '\\')) {
-            if (is_a($unit, Unit::class, true) === false || new ReflectionClass($unit)->isAbstract()) {
+            if (is_a($unit, Unit::class, true) === false || ($class = new ReflectionClass($unit))->isAbstract()) {
                 throw new InvalidUnitException("Unit $unit does not exist.");
             }
 
-            return $unit;
+            // Class names are case-insensitive; the declared spelling keeps the caches to one entry per class.
+            return $class->getName();
         }
 
         return static::classFromIdentifier(strtolower($unit)) ?? throw new InvalidUnitException("Unit $unit does not exist.");
@@ -247,6 +286,25 @@ abstract class Unit implements JsonSerializable, Stringable
     protected static function identifierFromMethod(string $method, string $prefix): string
     {
         return strtolower((string) preg_replace('/(.)(?=[A-Z])/u', '$1_', substr($method, strlen($prefix))));
+    }
+
+    /**
+     * The unit a magic method names, or null when it names none. Remembered per class, as method
+     * names come from code and so stay few.
+     *
+     * @return class-string<Unit>|null
+     */
+    protected static function unitOfMagicMethod(string $method, string $prefix): ?string
+    {
+        $key = static::class.'::'.$method;
+
+        if (isset(self::$magicMethods[$key])) {
+            return self::$magicMethods[$key];
+        }
+
+        $unit = static::classFromIdentifier(static::identifierFromMethod($method, $prefix));
+
+        return $unit === null ? null : self::$magicMethods[$key] = $unit;
     }
 
     /**
@@ -277,7 +335,7 @@ abstract class Unit implements JsonSerializable, Stringable
 
         // Rounded by `round()`, so a tie goes away from zero as it does there rather than to even as
         // intl would, and a value rounded to zero prints without a minus sign.
-        $number = (string) $formatter->format($this->round($precision)->value);
+        $number = (string) $formatter->format($this->roundedValue($precision));
 
         return $symbol ? rtrim($number.' '.$this->symbol) : $number;
     }

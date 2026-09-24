@@ -50,9 +50,19 @@ with it compatibility checks and `to()`. Unit classes are `final` and hold no st
 inherited `readonly float $value`; their behavior is entirely protected property defaults (`$factor`,
 `$symbol`, `$precision`) plus a conversion trait.
 
-Conversion always routes through the family's base unit: `to()` calls `toBaseUnit()` (instance
-`toBaseValue()`) then `$target::fromBase()` (instance `fromBaseValue()` via a throwaway `new static(0)`,
-since `__construct` is `final` and those methods are non-static).
+Conversion always routes through the family's base unit. `to()` resolves its argument with
+`resolveUnitClass()` and hands the class to `convertTo()`, which reads `toBaseValue()` and passes it to
+`$target::fromBase()` (instance `fromBaseValue()` via a throwaway `new static(0)`, since `__construct`
+is `final` and those methods are non-static). `from()` splits the same way, into `fromUnit()`.
+
+The package's own conversions (comparisons, `divide()`, `sum()`, `amountInThisUnit()`, the magic
+methods) already hold a class they know is a unit, so they call `convertTo()`/`fromUnit()` directly
+and skip resolving it again. That, together with two caches, roughly halves the cost of a
+conversion. `$families` holds each class's family, and `$magicMethods` the unit each magic method
+names. Both are keyed only by class and method names that come from code, and `resolveUnitClass()`
+returns the declared spelling of a class name, so neither cache can grow without limit in a
+long-running worker. Do not add a cache keyed by identifier strings: those come from user input, so
+every variation in case or whitespace would become a new entry.
 
 Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base unit itself) and
 `SymmetricalUnit` (single `$factor` = base units per one of this unit). Anything non-linear —
