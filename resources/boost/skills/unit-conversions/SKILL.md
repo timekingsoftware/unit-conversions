@@ -117,7 +117,8 @@ That state is static, so under Octane or a queue worker it outlives the request 
 `withDate()` to `useDate()` there, and call `Currency::flushState()` as each request or job starts.
 
 **In tests, fake the rates; never let a test reach the network.** `Currency::fake()` takes how much
-of each currency one dollar buys, as one rate for every day or rates by `Y-m-d` day and `latest`. A
+of each currency one dollar buys, as one rate for every day or rates by day (in any form `useDate()`
+reads) and `latest`. A
 currency or day it has no rate for throws `Exceptions\ExchangeRateException`, which is also how to
 test the handling of a missing rate. The fake is static like the rest, so the project's base
 `TestCase` should call `Currency::flushState()` in `tearDown()`.

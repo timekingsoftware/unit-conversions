@@ -26,7 +26,9 @@ vendor/bin/phpunit --filter=test_converts_a_unit_to_the_base_unit
 
 PHP 8.5 with `intl`. No runtime dependencies: `format()` uses `NumberFormatter` directly and only
 reaches for `Illuminate\Support\Number::defaultLocale()` when that class happens to be loadable, so a
-Laravel application's `Number::useLocale()`/`withLocale()` still carries into it.
+Laravel application's `Number::useLocale()`/`withLocale()` still carries into it. `defaultLocale()`
+arrived in Laravel 11.28, while the class is older, which is why composer.json conflicts with
+`illuminate/support` below it.
 
 ## Architecture
 

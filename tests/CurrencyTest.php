@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TimeKing\UnitConversions\Tests;
 
 use Closure;
+use DateMalformedStringException;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use LogicException;
@@ -489,6 +490,25 @@ final class CurrencyTest extends FamilyTestCase
     }
 
     // The feed would serve this rate, so the message is what shows the conversion never reached it.
+    // A day is read the way useDate() reads one, so it matches however it is written.
+    public function test_matches_a_faked_day_however_it_is_written(): void
+    {
+        Currency::fake(['GBP' => ['13 March 2020' => 0.8, '2020-3-14' => 0.5]]);
+
+        $this->assertUnitValue(10.0, Currency::fromBritishPound(8)->toUnitedStatesDollar()->value);
+        $this->assertUnitValue(16.0, Currency::withDate('2020-03-14', fn () => Currency::fromBritishPound(8)->toUnitedStatesDollar())->value);
+
+        Currency::assertFetched('GBP', '2020-3-13');
+        Currency::assertNotFetched('GBP', 'March 15, 2020');
+    }
+
+    public function test_refuses_a_faked_day_it_cannot_read(): void
+    {
+        $this->expectException(DateMalformedStringException::class);
+
+        Currency::fake(['EUR' => ['someday' => 0.9]]);
+    }
+
     public function test_throws_for_a_currency_the_fake_has_no_rate_for(): void
     {
         Currency::fake();

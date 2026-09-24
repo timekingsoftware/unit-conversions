@@ -25,8 +25,8 @@ composer require timeking/unit-conversions
 ```
 
 Requires PHP 8.5 with the `intl` extension, and has no runtime dependencies. There is nothing to
-register: inside a Laravel application it picks up the locale set through `Illuminate\Support\Number`
-on its own, and outside of one it formats with intl's default locale. Only [`Currency`](#currency)
+register: inside a Laravel application (11.28 or later) it picks up the locale set through
+`Illuminate\Support\Number` on its own, and outside of one it formats with intl's default locale. Only [`Currency`](#currency)
 reaches the network, and only when a currency is actually converted, which needs `allow_url_fopen`.
 
 ## Concepts
@@ -246,7 +246,7 @@ network. Rates are quoted the way the feed quotes them: how much of the currency
 ```php
 Currency::fake([
     'EUR' => 0.9,                                        // $1 buys €0.90, on every day and at the latest rates
-    'GBP' => ['2020-03-13' => 0.79, 'latest' => 0.75],   // only on the days listed
+    'GBP' => ['2020-03-13' => 0.79, 'latest' => 0.75],   // only on the days listed, written as useDate() takes them
 ]);
 
 Currency::fromEuro(9)->toUnitedStatesDollar()->value;   // 10.0
