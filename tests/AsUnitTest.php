@@ -106,7 +106,7 @@ final class AsUnitTest extends TestCase
     public function test_rejects_a_value_that_is_not_a_number(): void
     {
         $this->expectException(TypeError::class);
-        $this->expectExceptionMessage('Cannot store string in a '.Kilogram::class.' column');
+        $this->expectExceptionMessageIsOrContains('Cannot store string in a '.Kilogram::class.' column');
 
         $this->parcel()->weight = 'heavy';
     }

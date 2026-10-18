@@ -31,7 +31,8 @@ trait Comparisons
         $value = $this->toBaseValue($this->value);
         $otherValue = ($other instanceof Unit ? $other : new static($other))->convertTo($this->baseUnit)->value;
 
-        return $value === $otherValue || abs($value - $otherValue) <= 1E-9 * max(abs($value), abs($otherValue)) ? 0 : $value <=> $otherValue;
+        // Strictly less, so an infinity, whose tolerance is infinite too, equals only itself.
+        return $value === $otherValue || abs($value - $otherValue) < 1E-9 * max(abs($value), abs($otherValue)) ? 0 : $value <=> $otherValue;
     }
 
     /**

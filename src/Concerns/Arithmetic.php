@@ -6,7 +6,6 @@ namespace TimeKing\UnitConversions\Concerns;
 
 use DivisionByZeroError;
 use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
-use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
 use TimeKing\UnitConversions\Unit;
 
 /**
@@ -27,7 +26,6 @@ trait Arithmetic
      * @return static A new instance holding the sum.
      *
      * @throws IncompatibleUnitException If the given unit belongs to another family.
-     * @throws InvalidUnitException If the specified unit does not exist.
      */
     public function add(Unit|float|int $amount): static
     {
@@ -44,7 +42,6 @@ trait Arithmetic
      * @return static A new instance holding the difference.
      *
      * @throws IncompatibleUnitException If the given unit belongs to another family.
-     * @throws InvalidUnitException If the specified unit does not exist.
      */
     public function subtract(Unit|float|int $amount): static
     {
@@ -109,7 +106,6 @@ trait Arithmetic
      * @return float The amount in this unit.
      *
      * @throws IncompatibleUnitException If the given unit belongs to another family.
-     * @throws InvalidUnitException If the specified unit does not exist.
      */
     protected function amountInThisUnit(Unit|float|int $amount): float
     {

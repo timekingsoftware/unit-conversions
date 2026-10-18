@@ -11,6 +11,7 @@ use Illuminate\Support\Number;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use stdClass;
 use Throwable;
 use TimeKing\UnitConversions\Area;
@@ -21,6 +22,7 @@ use TimeKing\UnitConversions\Exceptions\IncompatibleUnitException;
 use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
 use TimeKing\UnitConversions\Exceptions\UnitConversionException;
 use TimeKing\UnitConversions\Length\Meter;
+use TimeKing\UnitConversions\Unit;
 use TimeKing\UnitConversions\Volume;
 use TimeKing\UnitConversions\Volume\GallonUs;
 use TypeError;
@@ -206,6 +208,11 @@ final class UnitTest extends TestCase
         $this->assertSame('1,234.50 m2', Area::fromSquareMeters(1234.5)->format(locale: 'en'));
     }
 
+    public function test_formats_for_the_locale_it_is_given(): void
+    {
+        $this->assertSame('1.234,50 m2', Area::fromSquareMeters(1234.5)->format(locale: 'nl'));
+    }
+
     public function test_formats_the_value_without_its_symbol(): void
     {
         $this->assertSame('10', Area::fromHectares(10)->format(symbol: false, precision: 0, locale: 'en'));
@@ -239,6 +246,17 @@ final class UnitTest extends TestCase
         $number = Area::fromSquareMeters(1234.5)->format(symbol: false, locale: 'fr');
 
         $this->assertSame($number.' m2', Area::fromSquareMeters(1234.5)->format(locale: 'fr'));
+    }
+
+    // A locale can come from a request, so a long-running worker must not keep a formatter for every one.
+    public function test_keeps_only_a_few_formatters_however_many_locales_it_formats_for(): void
+    {
+        for ($i = 0; $i < 100; $i++) {
+            Area::fromHectares(1)->format(locale: "en-x-$i");
+        }
+
+        $this->assertCount(16, (array) new ReflectionProperty(Unit::class, 'formatters')->getValue());
+        $this->assertSame('1.00 ha', Area::fromHectares(1)->format(locale: 'en-x-99'));
     }
 
     public function test_follows_the_locale_laravel_is_set_to(): void
@@ -355,6 +373,7 @@ final class UnitTest extends TestCase
 
         // The first of two equal values wins.
         $this->assertSame($hectare, Area::min($hectare, $larger, $same));
+        $this->assertSame($hectare, Area::min($larger, $hectare));
         $this->assertSame($same, Area::min($same, $hectare));
     }
 

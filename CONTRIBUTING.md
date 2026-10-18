@@ -278,9 +278,10 @@ because that is how `tests/UnitsDocumentationTest.php` matches the section to th
 
 The tests are plain **PHPUnit**. A family's test is a `final` subclass of `tests/FamilyTestCase.php`,
 which declares the shared contract as three data-provider-driven tests: each identifier resolves to
-its class, and every unit round-trips through the base unit in both directions. The subclass only
-names the family and supplies the rows. `tests/MagicMethodTest.php` covers the families separately —
-it discovers them from `src/`, so a new one needs nothing registered there.
+its class, and every unit round-trips through the base unit in both directions. A fourth checks that
+an unknown identifier throws `InvalidUnitException`, which needs the `default => null` arm. The
+subclass only names the family and supplies the rows. `tests/MagicMethodTest.php` covers the families
+separately — it discovers them from `src/`, so a new one needs nothing registered there.
 
 ```php
 final class AngleTest extends FamilyTestCase

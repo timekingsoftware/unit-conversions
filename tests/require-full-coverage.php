@@ -18,6 +18,13 @@ if ($clover === false) {
 $covered = (int) $clover->project->metrics['coveredstatements'];
 $lines = (int) $clover->project->metrics['statements'];
 
+// No lines at all means nothing was measured, not that everything was covered.
+if ($lines === 0) {
+    fwrite(STDERR, "The coverage report measured no lines in src/.\n");
+
+    exit(1);
+}
+
 if ($covered < $lines) {
     fwrite(STDERR, sprintf("Only %d of %d lines in src/ are covered, and all of them have to be.\n", $covered, $lines));
 

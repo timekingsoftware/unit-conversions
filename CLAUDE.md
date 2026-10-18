@@ -63,7 +63,9 @@ conversion. `$families` holds each class's family, and `$magicMethods` the unit 
 names. Both are keyed only by class and method names that come from code, and `resolveUnitClass()`
 returns the declared spelling of a class name, so neither cache can grow without limit in a
 long-running worker. Do not add a cache keyed by identifier strings: those come from user input, so
-every variation in case or whitespace would become a new entry.
+every variation in case or whitespace would become a new entry. `format()`'s `$formatters` is the one
+cache keyed by something an app may take from a request, its locale, so it keeps only the 16 most
+recent.
 
 Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base unit itself) and
 `SymmetricalUnit` (single `$factor` = base units per one of this unit). Anything non-linear —
@@ -129,14 +131,16 @@ every other comparison derives from `compareTo()`, so they stay consistent with 
 
 Plain PHPUnit, no other test dependency. `tests/FamilyTestCase.php` declares the shared contract
 (identifier resolution, and a round trip through the base unit in both directions) as three
-data-provider-driven tests, plus `assertUnitValue()` for the tolerance. A family's test is a `final`
+data-provider-driven tests, plus one that an unknown identifier throws `InvalidUnitException`, and
+`assertUnitValue()` for the tolerance. A family's test is a `final`
 subclass that sets `$family`, `$baseUnit` and optionally `$tolerance`, implements the static
 `identifiers()`/`conversions()` providers, and adds whatever tests are specific to it.
 
 CI enforces **100% line coverage** of `src/`: every new code path needs a test, and unreachable
 defensive branches are not acceptable — delete them instead. PHPUnit cannot require a minimum itself,
 so `composer coverage` (which CI runs) writes a Clover report and `tests/require-full-coverage.php`
-fails the run unless every line is covered.
+fails the run unless every line is covered, and when it measured none. `phpunit.xml` also fails a run
+on any warning, notice or deprecation it reports.
 `tests/UnitTest.php` is where the shared `Unit` behavior lives (magic methods, `add`/`subtract`,
 `round`, `format`, the exception paths). It uses `Area` as an arbitrary concrete family; family tests
 only cover what is specific to them.

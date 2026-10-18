@@ -685,7 +685,7 @@ final class CurrencyTest extends FamilyTestCase
         Currency::fromEuro(10)->toUnitedStatesDollar();
 
         $this->expectException(AssertionFailedError::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         $assertion();
     }
@@ -715,7 +715,7 @@ final class CurrencyTest extends FamilyTestCase
     public function test_refuses_to_assert_without_a_fake(): void
     {
         $this->expectException(AssertionFailedError::class);
-        $this->expectExceptionMessage('Currency::fake() has to be called before its rates can be asserted.');
+        $this->expectExceptionMessageIsOrContains('Currency::fake() has to be called before its rates can be asserted.');
 
         Currency::assertNothingFetched();
     }

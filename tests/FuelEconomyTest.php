@@ -68,6 +68,26 @@ final class FuelEconomyTest extends FamilyTestCase
         $this->assertSame($five, FuelEconomy::max($six, $five));
     }
 
+    public function test_converts_zero_to_infinity_both_ways(): void
+    {
+        $this->assertSame(INF, (new LiterPerHundredKilometers(0))->toKilometersPerLiter()->value);
+        $this->assertSame(INF, (new KilometerPerLiter(0))->toLitersPerHundredKilometers()->value);
+    }
+
+    // No fuel at all is infinite economy, whose tolerance would be infinite too.
+    public function test_compares_using_no_fuel_as_greater_than_any_economy(): void
+    {
+        $none = new LiterPerHundredKilometers(0);
+        $five = new LiterPerHundredKilometers(5);
+
+        $this->assertFalse($none->isEqualTo($five));
+        $this->assertTrue($none->isGreaterThan($five));
+        $this->assertTrue($five->isLessThan($none));
+        $this->assertTrue($none->isEqualTo(new LiterPerHundredKilometers(0)));
+
+        $this->assertSame($none, FuelEconomy::max($five, $none));
+    }
+
     // Dividing agrees with comparing: 5 l/100km is 20 km/l, twice the economy of 10 l/100km.
     public function test_divides_by_economy_so_using_half_the_fuel_is_twice_as_much(): void
     {
