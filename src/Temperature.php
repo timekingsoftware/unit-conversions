@@ -42,7 +42,7 @@ abstract class Temperature extends Unit
             return (float) $amount;
         }
 
-        return $amount->to(static::class)->value - new ($amount::class)(0)->to(static::class)->value;
+        return $amount->convertTo(static::class)->value - new ($amount::class)(0)->convertTo(static::class)->value;
     }
 
     // -----------------

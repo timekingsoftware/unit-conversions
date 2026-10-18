@@ -87,7 +87,7 @@ numbers, and even the same quantity picks up float rounding in a conversion.
 `compareTo()` returns -1/0/1 for `usort()`, and `Length::max(...)`/`Length::min(...)` return one of
 the arguments unchanged. Values within a relative 1e-9 of each other are equal. Unlike `add()`,
 temperatures compare as readings (0 °C is greater than 0 °F). `FuelEconomy` compares economy, so
-5 l/100km is *greater* than 6 l/100km.
+5 l/100km is *greater* than 6 l/100km, and 0 l/100km (infinite economy) is greater than any other.
 
 **Imperial wins the plain name.** `Gallon`, `Quart`, `Pint` and `FluidOunce` are imperial;
 `GallonUs`, `QuartUs`, `PintUs` and `FluidOunceUs` are the US liquid ones. `Cup`, `Tablespoon` and

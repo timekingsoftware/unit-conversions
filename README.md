@@ -178,7 +178,7 @@ Two families behave in ways worth knowing:
 - `Temperature` compares readings, not differences, which is the opposite of `add()`: 0 °C is greater
   than 0 °F, and `Temperature::fromCelsius(31)->isGreaterThan(30)` means warmer than 30 °C.
 - `FuelEconomy` compares economy, so using less fuel is greater: 5 l/100km is greater than 6 l/100km,
-  and equal to 20 km/l.
+  and equal to 20 km/l. 0 l/100km is infinite economy, greater than any other and equal only to itself.
 
 Comparing two currencies converts them, so it needs their rates like any conversion.
 

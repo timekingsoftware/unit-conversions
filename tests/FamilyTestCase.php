@@ -6,6 +6,7 @@ namespace TimeKing\UnitConversions\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
 use TimeKing\UnitConversions\Unit;
 
 /**
@@ -58,6 +59,14 @@ abstract class FamilyTestCase extends TestCase
     public function test_resolves_every_identifier_to_its_class(string $identifier, string $class): void
     {
         $this->assertSame($class, $this->family::from(1, $identifier)::class);
+    }
+
+    // Without its `default => null` arm, an unknown identifier escapes as an UnhandledMatchError.
+    public function test_rejects_an_identifier_of_no_unit(): void
+    {
+        $this->expectException(InvalidUnitException::class);
+
+        $this->family::from(1, 'no such unit');
     }
 
     #[DataProvider('conversions')]

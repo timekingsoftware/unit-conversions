@@ -34,7 +34,8 @@ abstract class Unit implements JsonSerializable, Stringable
     protected int $precision = 2;
 
     /**
-     * Reused per locale, because constructing a formatter is most of what `format()` costs.
+     * Reused per locale, because constructing a formatter is most of what `format()` costs. A locale
+     * can come from a request, so only the 16 most recently created are kept.
      *
      * @var array<string, NumberFormatter>
      */
@@ -329,6 +330,10 @@ abstract class Unit implements JsonSerializable, Stringable
     public function format(bool $symbol = true, ?int $precision = null, ?string $locale = null): string
     {
         $locale ??= class_exists(Number::class) ? Number::defaultLocale() : Locale::getDefault();
+
+        if (isset(self::$formatters[$locale]) === false && count(self::$formatters) >= 16) {
+            unset(self::$formatters[array_key_first(self::$formatters)]);
+        }
 
         $formatter = self::$formatters[$locale] ??= new NumberFormatter($locale, NumberFormatter::DECIMAL);
         $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, $precision ?? $this->precision);
