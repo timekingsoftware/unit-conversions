@@ -88,41 +88,35 @@ use TimeKing\UnitConversions\Volume\Teaspoon;
  */
 abstract class Volume extends Unit
 {
+    protected const array IDENTIFIERS = [
+        CubicMeter::class => ['m3', 'cubic_meters'],
+        CubicDecimeter::class => ['dm3', 'cubic_decimeters'],
+        CubicCentimeter::class => ['cm3', 'cubic_centimeters'],
+        CubicMillimeter::class => ['mm3', 'cubic_millimeters'],
+        Hectoliter::class => ['hl', 'hectoliters'],
+        Liter::class => ['l', 'liters'],
+        Deciliter::class => ['dl', 'deciliters'],
+        Centiliter::class => ['cl', 'centiliters'],
+        Milliliter::class => ['ml', 'milliliters'],
+        CubicYard::class => ['yd3', 'cubic_yards'],
+        CubicFoot::class => ['ft3', 'cubic_feet'],
+        CubicInch::class => ['in3', 'cubic_inches'],
+        Barrel::class => ['bbl', 'barrels'],
+        Gallon::class => ['gal', 'gallons'],
+        GallonUs::class => ['us gal', 'us_gallons'],
+        Quart::class => ['qt', 'quarts'],
+        QuartUs::class => ['us qt', 'us_quarts'],
+        Pint::class => ['pt', 'pints'],
+        PintUs::class => ['us pt', 'us_pints'],
+        Cup::class => ['cup', 'cups'],
+        FluidOunce::class => ['fl oz', 'fluid_ounces'],
+        FluidOunceUs::class => ['us fl oz', 'us_fluid_ounces'],
+        Tablespoon::class => ['tbsp', 'tablespoons'],
+        Teaspoon::class => ['tsp', 'teaspoons'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = CubicMeter::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'm3', 'cubic_meters' => CubicMeter::class,
-            'dm3', 'cubic_decimeters' => CubicDecimeter::class,
-            'cm3', 'cubic_centimeters' => CubicCentimeter::class,
-            'mm3', 'cubic_millimeters' => CubicMillimeter::class,
-            'hl', 'hectoliters' => Hectoliter::class,
-            'l', 'liters' => Liter::class,
-            'dl', 'deciliters' => Deciliter::class,
-            'cl', 'centiliters' => Centiliter::class,
-            'ml', 'milliliters' => Milliliter::class,
-            'yd3', 'cubic_yards' => CubicYard::class,
-            'ft3', 'cubic_feet' => CubicFoot::class,
-            'in3', 'cubic_inches' => CubicInch::class,
-            'bbl', 'barrels' => Barrel::class,
-            'gal', 'gallons' => Gallon::class,
-            'us gal', 'us_gallons' => GallonUs::class,
-            'qt', 'quarts' => Quart::class,
-            'us qt', 'us_quarts' => QuartUs::class,
-            'pt', 'pints' => Pint::class,
-            'us pt', 'us_pints' => PintUs::class,
-            'cup', 'cups' => Cup::class,
-            'fl oz', 'fluid_ounces' => FluidOunce::class,
-            'us fl oz', 'us_fluid_ounces' => FluidOunceUs::class,
-            'tbsp', 'tablespoons' => Tablespoon::class,
-            'tsp', 'teaspoons' => Teaspoon::class,
-            default => null,
-        };
-    }
 }

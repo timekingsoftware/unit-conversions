@@ -63,7 +63,9 @@ conversion. `$families` holds each class's family, and `$magicMethods` the unit 
 names. Both are keyed only by class and method names that come from code, and `resolveUnitClass()`
 returns the declared spelling of a class name, so neither cache can grow without limit in a
 long-running worker. Do not add a cache keyed by identifier strings: those come from user input, so
-every variation in case or whitespace would become a new entry. `format()`'s `$formatters` is the one
+every variation in case or whitespace would become a new entry. `$identifiers` holds each family's
+`IDENTIFIERS` turned around, so `classFromIdentifier()` is a key lookup; it is keyed by class and
+holds only registered identifiers, never what was looked up. `format()`'s `$formatters` is the one
 cache keyed by something an app may take from a request, its locale, so it keeps only the 16 most
 recent.
 
@@ -82,18 +84,23 @@ it, an app's `catch` for a missing rate is reported as dead code. Do not delete 
 not move the exception up to `Unit`, where it would claim `Length` conversions can throw it.
 `CurrencyTest` catches the exception around a magic conversion, so `composer stan` fails if they go.
 Beyond that, `useDate()`/`withDate()`, `flushRates()`/`flushState()`, a process-lifetime rate cache
-(which remembers failed fetches too, so an outage costs one timeout rather than one per conversion)
-and the test fake (`fake()` plus `assertFetched()`/`assertNotFetched()`/`assertNothingFetched()`) are
-the whole of its extra API. That state is static, so it outlives a request under Octane: anything
-added to it must be reset by `flushState()`. The assertions are the only reference `src/` makes to
+(which remembers failed fetches too, so an outage costs one timeout rather than one per conversion),
+`resolveRatesUsing()` and the test fake (`fake()` plus
+`assertFetched()`/`assertNotFetched()`/`assertNothingFetched()`) are the whole of its extra API. That
+state is static, so it outlives a request under Octane: anything added to it must be reset by
+`flushState()`. The one exception is the resolver from `resolveRatesUsing()`, which puts an app's
+cache in front of the feed, since a process under PHP-FPM lasts one request. It is configuration set
+once at boot, so `flushState()` keeps it, and `fake()` bypasses it so a test's rates never reach an
+app's cache. It takes any callable, so it must never depend on Laravel's cache. The assertions are the only reference `src/` makes to
 PHPUnit, and it is loaded only when one is called, so production still has no dependency on it.
 Any signature there must stay `float|int`, or `Concerns\BaseUnit` stops being compatible with it.
 
 A family carries three things that must stay consistent with each other:
 
 1. `protected string $baseUnit`
-2. `classFromIdentifier()` — the single identifier registry, matched case-insensitively on a trimmed,
-   lowercased string
+2. `protected const array IDENTIFIERS` — the single identifier registry, each unit class with its
+   lowercased identifiers, in the order `units()` and `docs/units.md` list them. `Unit` implements
+   `classFromIdentifier()` over it, matched on a trimmed, lowercased string
 3. the `@method` docblock — the only thing making `fromX()`/`toX()` visible to the IDE and PHPStan
 
 `__call`/`__callStatic` snake-case everything after `to`/`from` and look it up as an identifier, so a
@@ -163,9 +170,10 @@ must provoke something narrower, or it swallows its own failures. `ExchangeRateE
 docblock against `classFromIdentifier()`, so drift between the two fails the suite. It also pins the
 three-level hierarchy: each family abstract and directly under `Unit`, each unit final and directly
 under its family. It also requires every unit's JSON to read back as that unit through `from()`, which
-means no two units in a family can share a symbol. `tests/UnitsDocumentationTest.php` holds `docs/units.md` to `src/` the same way. A
-`match` cannot be enumerated at runtime, so the test regex-reads each family's source: the
-`classFromIdentifier()` arms have to stay one per line, ending in `::class,`.
+means no two units in a family can share a symbol, and `units()` to list every unit class in the
+family's directory. `tests/UnitsDocumentationTest.php` holds `docs/units.md` to `src/` the same way,
+unit order included. It reads `IDENTIFIERS` and `units()` at runtime, and regex-reads only the
+`@method` docblock.
 
 Expected values in `conversions` must be the real-world constants, not the factor the unit was
 implemented with — that is what makes the suite pin physical correctness instead of the code.
@@ -177,6 +185,6 @@ digits; a family with exact factors overrides `$tolerance` with a tighter one.
 **Follow `CONTRIBUTING.md`** — it is the authoritative procedure and covers the parts that are easy to
 get wrong: identifier casing and snake-case traps, lowercased symbol collisions, imperial versus US
 naming, and deriving test expectations from real-world definitions instead of the factor. The short
-version is: new final class with a trait + `$factor` + `$symbol`, register in `classFromIdentifier()`,
+version is: new final class with a trait + `$factor` + `$symbol`, register in `IDENTIFIERS`,
 add the `@method` entries, add rows to the family's `identifiers()` and `conversions()` providers, add
 the row to `docs/units.md`.

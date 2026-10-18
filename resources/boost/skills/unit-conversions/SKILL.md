@@ -41,6 +41,11 @@ Length::fromKilometers(3)->toBaseUnit();           // Meter(3000.0)
 qualified unit class. `toX()`/`fromX()` snake-case everything after the prefix and look that up,
 so `toNauticalMiles()` resolves `nautical_miles`.
 
+`Length::units()` lists the family's unit classes keyed by symbol (`['km' => Kilometer::class, ...]`),
+in the order `docs/units.md` lists them. Build a unit picker from it rather than a hardcoded list: a
+symbol is also an identifier, so the chosen one goes straight back into `from()`. To validate a unit
+from user input, call `from()` and catch `InvalidUnitException`, which accepts more than the symbols.
+
 ## Traps
 
 **Call `from()` on the family, not on a unit.** The receiver changes the meaning: on a family you
@@ -128,6 +133,18 @@ Currency::flushState();                           // both: back to latest, nothi
 That state is static, so under Octane or a queue worker it outlives the request or job. Prefer
 `withDate()` to `useDate()` there, and call `Currency::flushState()` as each request or job starts.
 
+Under PHP-FPM the process is one request, so every request fetches again. Put a cache in front of the
+feed once, where the app boots, with `resolveRatesUsing()`. The callback gets the ISO code, the day
+(`Y-m-d` or `latest`) and a closure that fetches from the feed, and returns the rate per dollar. It
+needs no Laravel; any cache works, and a numeric string back from one is fine:
+
+```php
+Currency::resolveRatesUsing(fn (string $code, string $date, Closure $fetch) =>
+    Cache::remember("exchange-rate.$code.$date", $date === 'latest' ? 3600 : 86400, $fetch));
+```
+
+`flushState()` keeps the callback, `fake()` bypasses it, and `resolveRatesUsing(null)` removes it.
+
 **In tests, fake the rates; never let a test reach the network.** `Currency::fake()` takes how much
 of each currency one dollar buys, as one rate for every day or rates by day (in any form `useDate()`
 reads) and `latest`. A
@@ -205,7 +222,7 @@ minus sign on a value that rounds to zero.
 | A unit from another family | `Exceptions\IncompatibleUnitException` |
 | `toX()`/`fromX()` naming no registered identifier | `BadMethodCallException` |
 | A non-numeric value passed to `fromX()` | `TypeError` |
-| No exchange rate for a currency and day, or a failed request (the message says why) | `Exceptions\ExchangeRateException` |
+| No exchange rate for a currency and day, a failed request (the message says why), or no usable rate from `resolveRatesUsing()` | `Exceptions\ExchangeRateException` |
 | A day `useDate()` or `withDate()` cannot parse | `DateMalformedStringException` |
 
 The package's own three exceptions implement `Exceptions\UnitConversionException`, so catch that to

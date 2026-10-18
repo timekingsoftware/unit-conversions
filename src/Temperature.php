@@ -20,6 +20,12 @@ use TimeKing\UnitConversions\Temperature\Kelvin;
  */
 abstract class Temperature extends Unit
 {
+    protected const array IDENTIFIERS = [
+        Kelvin::class => ['k', 'kelvin'],
+        Fahrenheit::class => ['°f', 'f', 'fahrenheit'],
+        Celsius::class => ['°c', 'c', 'celsius'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
@@ -43,17 +49,5 @@ abstract class Temperature extends Unit
         }
 
         return $amount->convertTo(static::class)->value - new ($amount::class)(0)->convertTo(static::class)->value;
-    }
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'k', 'kelvin' => Kelvin::class,
-            '°f', 'f', 'fahrenheit' => Fahrenheit::class,
-            '°c', 'c', 'celsius' => Celsius::class,
-            default => null,
-        };
     }
 }

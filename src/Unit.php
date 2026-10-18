@@ -22,6 +22,14 @@ abstract class Unit implements JsonSerializable, Stringable
     use Arithmetic;
     use Comparisons;
 
+    /**
+     * The family's one identifier registry: each unit with the identifiers it goes by, lowercased,
+     * in the order `units()` lists them. `classFromIdentifier()` looks identifiers up in it.
+     *
+     * @var array<class-string<Unit>, list<string>>
+     */
+    protected const array IDENTIFIERS = [];
+
     public readonly float $value;
 
     /**
@@ -56,6 +64,14 @@ abstract class Unit implements JsonSerializable, Stringable
      * @var array<string, class-string<Unit>>
      */
     private static array $magicMethods = [];
+
+    /**
+     * Each class's `IDENTIFIERS` turned around, so an identifier is looked up rather than searched
+     * for. Keyed by class name, and holding only the registered identifiers, so it stays small.
+     *
+     * @var array<string, array<string, class-string<Unit>>>
+     */
+    private static array $identifiers = [];
 
     // -----------------
 
@@ -198,6 +214,41 @@ abstract class Unit implements JsonSerializable, Stringable
         }
 
         return $unit::fromBase($this->toBaseValue($this->value));
+    }
+
+    /**
+     * The family's units, keyed by their symbol, which is also an identifier `from()` and `to()` take.
+     *
+     * @return array<string, class-string<Unit>>
+     */
+    public static function units(): array
+    {
+        $units = [];
+
+        foreach (array_keys(static::IDENTIFIERS) as $unit) {
+            $units[new $unit(0)->symbol] = $unit;
+        }
+
+        return $units;
+    }
+
+    /**
+     * The unit an identifier names in this family, or null when it names none.
+     *
+     * @param  string  $identifier  A lowercased identifier, as `IDENTIFIERS` registers it.
+     * @return class-string<Unit>|null
+     */
+    public static function classFromIdentifier(string $identifier): ?string
+    {
+        if (isset(self::$identifiers[static::class]) === false) {
+            self::$identifiers[static::class] = [];
+
+            foreach (static::IDENTIFIERS as $unit => $identifiers) {
+                self::$identifiers[static::class] += array_fill_keys($identifiers, $unit);
+            }
+        }
+
+        return self::$identifiers[static::class][$identifier] ?? null;
     }
 
     /**
@@ -350,11 +401,6 @@ abstract class Unit implements JsonSerializable, Stringable
     abstract protected function toBaseValue(float|int $value): float|int;
 
     abstract protected function fromBaseValue(float|int $value): float|int;
-
-    /**
-     * @return class-string<Unit>|null
-     */
-    abstract public static function classFromIdentifier(string $identifier): ?string;
 
     // -----------------
 

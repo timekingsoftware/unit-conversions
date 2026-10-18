@@ -90,6 +90,18 @@ The `toX()` / `fromX()` magic methods are the same thing with a nicer name: ever
 is snake-cased and looked up as a long identifier (`toNauticalMiles()` → `nautical_miles`). Each family
 declares all of them in its `@method` docblock, which is what your IDE and PHPStan read.
 
+`units()` lists a family's units, keyed by their symbol, in the order [`docs/units.md`](docs/units.md)
+lists them. A symbol is also an identifier, so it is what a unit picker can offer and send straight
+back to `from()` or `to()`:
+
+```php
+Temperature::units();         // ['K' => Kelvin::class, '°F' => Fahrenheit::class, '°C' => Celsius::class]
+array_keys(Length::units());  // ['km', 'hm', 'm', 'dm', 'cm', 'mm', 'μm', 'nm', 'mi', 'yd', 'ft', 'in', 'nmi']
+```
+
+To check a unit that came from user input, call `from()` and catch `InvalidUnitException` rather than
+look the input up in that list: `from()` also takes the long identifiers, in any case.
+
 ## Arithmetic
 
 `add()` and `subtract()` always return a result in the unit you called them on. A `Unit` argument is
@@ -317,6 +329,39 @@ can revise a past day's rate as it does, so the same day may convert slightly di
 later: 100 euro on 2020-03-13 was once 111.70 dollars. Store the converted amount when it has to stay
 fixed, as on an invoice.
 
+### Keeping rates between requests
+
+Rates are held for the life of the process, which under PHP-FPM is a single request, so every request
+that converts a currency fetches its rate again. `resolveRatesUsing()` puts a cache, or any other
+source of rates, in front of the feed. The callback is given the currency's ISO code, the day as
+`Y-m-d` or `latest`, and a closure that fetches the rate from the feed, and returns how much of the
+currency one dollar buys. Set it once as the app boots, such as in a service provider:
+
+```php
+// Laravel
+Currency::resolveRatesUsing(fn (string $code, string $date, Closure $fetch) =>
+    Cache::remember("exchange-rate.$code.$date", $date === 'latest' ? 3600 : 86400, $fetch));
+
+// Any PSR-16 cache
+Currency::resolveRatesUsing(function (string $code, string $date, Closure $fetch) use ($cache): float {
+    $key = "exchange-rate.$code.$date";
+
+    if (($rate = $cache->get($key)) === null) {
+        $cache->set($key, $rate = $fetch(), $date === 'latest' ? 3600 : 86400);
+    }
+
+    return $rate;
+});
+```
+
+The callback is asked once per currency and day in a process, which then holds the rate as before.
+A numeric string is fine, as some caches hand a number back that way, but anything that is not a
+number above zero throws `ExchangeRateException`. So does a fetch that fails, which leaves the cache
+empty, and the process remembers the failure as it would without a callback.
+
+`flushState()` leaves the callback in place, so an Octane worker keeps it from one request to the next,
+and `fake()` bypasses it, so a test's rates never reach your cache. `resolveRatesUsing(null)` removes it.
+
 ### Testing code that converts currencies
 
 `Currency::fake()` stands in for the feed, so a test converts at rates it chose and never reaches the
@@ -372,7 +417,7 @@ protected function tearDown(): void
 | Unknown identifier, e.g. `Length::from(1, 'parsec')` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
 | Unit from another family, e.g. `Area::fromSquareMeters(1)->to(Meter::class)` | `TimeKing\UnitConversions\Exceptions\IncompatibleUnitException` |
 | Unsupported magic method, e.g. `Length::fromMeters(1)->toParsecs()` | `BadMethodCallException` |
-| No exchange rate for a currency and day, e.g. `Currency::withDate('1998-01-05', fn () => Currency::fromEuro(1)->toUnitedStatesDollar())`, or a failed request | `TimeKing\UnitConversions\Exceptions\ExchangeRateException` |
+| No exchange rate for a currency and day, e.g. `Currency::withDate('1998-01-05', fn () => Currency::fromEuro(1)->toUnitedStatesDollar())`, a failed request, or no usable rate from `resolveRatesUsing()` | `TimeKing\UnitConversions\Exceptions\ExchangeRateException` |
 | A day that cannot be parsed, e.g. `Currency::useDate('someday')` | `DateMalformedStringException` |
 
 The package's own three exceptions all implement `TimeKing\UnitConversions\Exceptions\UnitConversionException`,
@@ -417,7 +462,7 @@ automatically. Just run `php artisan boost:install` to install it.
 ## Adding a unit
 
 A unit is a final class in the family's namespace using `Concerns\SymmetricalUnit` with a `$factor` and
-a `$symbol`, registered in the family's `classFromIdentifier()` and `@method` docblock, covered by
+a `$symbol`, registered in the family's `IDENTIFIERS` and `@method` docblock, covered by
 a row in the family's `identifiers()` and `conversions()` providers, and listed in `docs/units.md`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the full procedure for both a new unit and a new family — the

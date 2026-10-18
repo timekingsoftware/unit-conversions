@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace TimeKing\UnitConversions\Tests;
 
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use ReflectionClassConstant;
 use ReflectionProperty;
+use TimeKing\UnitConversions\Unit;
 
 /**
  * `docs/units.md` is written by hand, so this test is what notices when a unit, an identifier, a
@@ -21,47 +24,48 @@ final class UnitsDocumentationTest extends TestCase
             $registered[$name] = self::registered($name);
         }
 
-        $this->assertEquals($registered, self::documented(), 'docs/units.md is out of step with src/.');
+        $documented = self::documented();
+
+        $this->assertEquals($registered, $documented, 'docs/units.md is out of step with src/.');
+
+        foreach ($registered as $name => $family) {
+            $this->assertSame(array_keys($family['units']), array_keys($documented[$name]['units']), "docs/units.md lists the $name units in another order than units() does.");
+        }
     }
 
     // -----------------
 
     /**
-     * A family's base unit, and each unit's magic methods, identifiers and symbol, read from the
-     * family's source because a `match` cannot be enumerated at runtime.
+     * A family's base unit, and each unit's magic methods, identifiers and symbol, in the order
+     * `units()` lists them.
      *
      * @return array{base: string, units: array<string, array<string, mixed>>}
      */
     private static function registered(string $name): array
     {
-        $source = (string) file_get_contents(__DIR__.'/../src/'.$name.'.php');
+        /** @var class-string<Unit> $family */
+        $family = 'TimeKing\\UnitConversions\\'.$name;
+        $identifiers = new ReflectionClassConstant($family, 'IDENTIFIERS')->getValue();
+        $base = new ReflectionProperty($family, 'baseUnit')->getDefaultValue();
         $methods = [];
         $units = [];
 
-        preg_match('/\$baseUnit = (\w+)::class;/', $source, $base);
-        preg_match_all('/@method static (\w+) (from\w+)\(/', $source, $docblock, PREG_SET_ORDER);
-        preg_match_all('/^\s*(.+) => (\w+)::class,$/m', $source, $arms, PREG_SET_ORDER);
+        self::assertIsArray($identifiers);
+        self::assertIsString($base);
+
+        preg_match_all('/@method static (\w+) (from\w+)\(/', (string) new ReflectionClass($family)->getDocComment(), $docblock, PREG_SET_ORDER);
 
         foreach ($docblock as [, $unit, $method]) {
             $methods[$unit][] = $method.'()';
         }
 
-        foreach ($arms as [, $literals, $unit]) {
-            preg_match_all('/([\'"])(.*?)\1/', $literals, $identifiers, PREG_SET_ORDER);
-            $class = 'TimeKing\\UnitConversions\\'.$name.'\\'.$unit;
+        foreach ($family::units() as $symbol => $class) {
+            $unit = class_basename($class);
 
-            $units[$unit] = [
-                'methods' => $methods[$unit] ?? [],
-                // `\u{…}` is the only escape the identifiers use.
-                'identifiers' => array_map(
-                    static fn (array $literal): string => $literal[1] === '"' ? html_entity_decode((string) preg_replace('/\\\\u\{(\w+)\}/', '&#x$1;', $literal[2])) : $literal[2],
-                    $identifiers,
-                ),
-                'symbol' => class_exists($class) ? new ReflectionProperty($class, 'symbol')->getDefaultValue() : null,
-            ];
+            $units[$unit] = ['methods' => $methods[$unit] ?? [], 'identifiers' => $identifiers[$class], 'symbol' => $symbol];
         }
 
-        return ['base' => $base[1] ?? '', 'units' => $units];
+        return ['base' => class_basename($base), 'units' => $units];
     }
 
     /**

@@ -41,29 +41,23 @@ use TimeKing\UnitConversions\Pressure\PoundPerSquareInch;
  */
 abstract class Pressure extends Unit
 {
+    protected const array IDENTIFIERS = [
+        // 'mpa' is megapascal: identifiers are matched lowercased, so millipascal
+        // cannot be told apart from it and is left out of the family.
+        Megapascal::class => ['mpa', 'megapascals'],
+        Kilopascal::class => ['kpa', 'kilopascals'],
+        Hectopascal::class => ['hpa', 'hectopascals'],
+        Pascal::class => ['pa', 'pascals'],
+        Bar::class => ['bar', 'bars'],
+        Millibar::class => ['mbar', 'millibars'],
+        Atmosphere::class => ['atm', 'atmospheres'],
+        MillimeterOfMercury::class => ['mmhg', 'torr', 'millimeters_of_mercury'],
+        InchOfMercury::class => ['inhg', 'inches_of_mercury'],
+        PoundPerSquareInch::class => ['psi', 'pounds_per_square_inch'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = Pascal::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            // 'mpa' is megapascal: identifiers are matched lowercased, so millipascal
-            // cannot be told apart from it and is left out of the family.
-            'mpa', 'megapascals' => Megapascal::class,
-            'kpa', 'kilopascals' => Kilopascal::class,
-            'hpa', 'hectopascals' => Hectopascal::class,
-            'pa', 'pascals' => Pascal::class,
-            'bar', 'bars' => Bar::class,
-            'mbar', 'millibars' => Millibar::class,
-            'atm', 'atmospheres' => Atmosphere::class,
-            'mmhg', 'torr', 'millimeters_of_mercury' => MillimeterOfMercury::class,
-            'inhg', 'inches_of_mercury' => InchOfMercury::class,
-            'psi', 'pounds_per_square_inch' => PoundPerSquareInch::class,
-            default => null,
-        };
-    }
 }

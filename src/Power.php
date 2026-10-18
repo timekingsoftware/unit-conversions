@@ -29,25 +29,19 @@ use TimeKing\UnitConversions\Power\Watt;
  */
 abstract class Power extends Unit
 {
+    protected const array IDENTIFIERS = [
+        Gigawatt::class => ['gw', 'gigawatts'],
+        // 'mw' is megawatt: identifiers are matched lowercased, so milliwatt
+        // cannot be told apart from it and is left out of the family.
+        Megawatt::class => ['mw', 'megawatts'],
+        Kilowatt::class => ['kw', 'kilowatts'],
+        Watt::class => ['w', 'watts'],
+        Horsepower::class => ['hp', 'horsepower'],
+        HorsepowerMetric::class => ['ps', 'horsepower_metric'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = Watt::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'gw', 'gigawatts' => Gigawatt::class,
-            // 'mw' is megawatt: identifiers are matched lowercased, so milliwatt
-            // cannot be told apart from it and is left out of the family.
-            'mw', 'megawatts' => Megawatt::class,
-            'kw', 'kilowatts' => Kilowatt::class,
-            'w', 'watts' => Watt::class,
-            'hp', 'horsepower' => Horsepower::class,
-            'ps', 'horsepower_metric' => HorsepowerMetric::class,
-            default => null,
-        };
-    }
 }

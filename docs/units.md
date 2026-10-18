@@ -12,8 +12,9 @@ this page lists the names each one goes by.
   normalized, so `'KM'` and `'US  gal'` both resolve. They are resolved per family, which is how `'m'`
   can be a meter in `Length` and a minute in `Time`. Micro units accept two characters that look
   alike: the micro sign `µ` and the Greek letter `μ`.
-- **Symbol** is what `format()` appends to the number, and what a unit's JSON carries as its `unit`.
-  It is always one of the unit's identifiers too, so `from()` reads that JSON back.
+- **Symbol** is what `format()` appends to the number, what a unit's JSON carries as its `unit`, and
+  the key `units()` lists the unit under. It is always one of the unit's identifiers too, so `from()`
+  reads that JSON back. `units()` lists a family's units in the order of its table here.
 - **Base unit** is the unit that every conversion in the family goes through, and what
   `toBaseUnit()` returns.
 

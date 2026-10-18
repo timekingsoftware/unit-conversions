@@ -38,28 +38,22 @@ use TimeKing\UnitConversions\Energy\WattHour;
  */
 abstract class Energy extends Unit
 {
+    protected const array IDENTIFIERS = [
+        // 'mj' is megajoule: identifiers are matched lowercased, so millijoule
+        // cannot be told apart from it and is left out of the family.
+        Megajoule::class => ['mj', 'megajoules'],
+        Kilojoule::class => ['kj', 'kilojoules'],
+        Joule::class => ['j', 'joules'],
+        MegawattHour::class => ['mwh', 'megawatt_hours'],
+        KilowattHour::class => ['kwh', 'kilowatt_hours'],
+        WattHour::class => ['wh', 'watt_hours'],
+        Kilocalorie::class => ['kcal', 'kilocalories'],
+        Calorie::class => ['cal', 'calories'],
+        BritishThermalUnit::class => ['btu', 'british_thermal_units'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = Joule::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            // 'mj' is megajoule: identifiers are matched lowercased, so millijoule
-            // cannot be told apart from it and is left out of the family.
-            'mj', 'megajoules' => Megajoule::class,
-            'kj', 'kilojoules' => Kilojoule::class,
-            'j', 'joules' => Joule::class,
-            'mwh', 'megawatt_hours' => MegawattHour::class,
-            'kwh', 'kilowatt_hours' => KilowattHour::class,
-            'wh', 'watt_hours' => WattHour::class,
-            'kcal', 'kilocalories' => Kilocalorie::class,
-            'cal', 'calories' => Calorie::class,
-            'btu', 'british_thermal_units' => BritishThermalUnit::class,
-            default => null,
-        };
-    }
 }
