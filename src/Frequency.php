@@ -26,24 +26,18 @@ use TimeKing\UnitConversions\Frequency\RevolutionPerMinute;
  */
 abstract class Frequency extends Unit
 {
+    protected const array IDENTIFIERS = [
+        Gigahertz::class => ['ghz', 'gigahertz'],
+        // 'mhz' is megahertz: identifiers are matched lowercased, so millihertz
+        // cannot be told apart from it and is left out of the family.
+        Megahertz::class => ['mhz', 'megahertz'],
+        Kilohertz::class => ['khz', 'kilohertz'],
+        Hertz::class => ['hz', 'hertz'],
+        RevolutionPerMinute::class => ['rpm', 'revolutions_per_minute'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = Hertz::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'ghz', 'gigahertz' => Gigahertz::class,
-            // 'mhz' is megahertz: identifiers are matched lowercased, so millihertz
-            // cannot be told apart from it and is left out of the family.
-            'mhz', 'megahertz' => Megahertz::class,
-            'khz', 'kilohertz' => Kilohertz::class,
-            'hz', 'hertz' => Hertz::class,
-            'rpm', 'revolutions_per_minute' => RevolutionPerMinute::class,
-            default => null,
-        };
-    }
 }

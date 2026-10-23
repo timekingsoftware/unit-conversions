@@ -23,21 +23,15 @@ use TimeKing\UnitConversions\FuelEconomy\MilesPerGallonImperial;
  */
 abstract class FuelEconomy extends Unit
 {
+    protected const array IDENTIFIERS = [
+        KilometerPerLiter::class => ['km/l', 'kilometers_per_liter'],
+        LiterPerHundredKilometers::class => ['l/100km', 'liters_per_hundred_kilometers'],
+        MilesPerGallon::class => ['mpg', 'miles_per_gallon'],
+        MilesPerGallonImperial::class => ['mpg (imp)', 'mpg imperial', 'miles_per_gallon_imperial'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = KilometerPerLiter::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'km/l', 'kilometers_per_liter' => KilometerPerLiter::class,
-            'l/100km', 'liters_per_hundred_kilometers' => LiterPerHundredKilometers::class,
-            'mpg', 'miles_per_gallon' => MilesPerGallon::class,
-            'mpg (imp)', 'mpg imperial', 'miles_per_gallon_imperial' => MilesPerGallonImperial::class,
-            default => null,
-        };
-    }
 }

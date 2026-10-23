@@ -125,6 +125,7 @@ final class CurrencyTest extends FamilyTestCase
         FakeExchangeRates::restore();
 
         Currency::flushState();
+        Currency::resolveRatesUsing(null);
 
         parent::tearDown();
     }
@@ -281,6 +282,19 @@ final class CurrencyTest extends FamilyTestCase
             'zero' => [0],
             'negative' => [-0.89526],
             'numeric string' => ['0.89526'],
+        ];
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function unusableResolvedRates(): array
+    {
+        return [
+            'zero' => [0],
+            'negative' => [-0.5],
+            'not a number' => ['0.5 EUR'],
+            'nothing' => [null],
         ];
     }
 
@@ -511,6 +525,104 @@ final class CurrencyTest extends FamilyTestCase
     {
         $this->assertUnitValue(1589.76, Currency::fromGold(1)->toUnitedStatesDollar()->value);
         $this->assertSame(['https://api.frankfurter.dev/v2/rate/XAU/USD?date=2020-03-13'], FakeExchangeRates::$requests);
+    }
+
+    // -----------------
+
+    // A resolver stands in front of the feed, so what it gives is the rate, and the feed is not asked.
+    public function test_converts_at_the_rate_a_resolver_gives(): void
+    {
+        $asked = [];
+
+        Currency::resolveRatesUsing(function (string $code, string $date) use (&$asked): float {
+            $asked[] = [$code, $date];
+
+            return 0.5;
+        });
+
+        $this->assertSame(20.0, Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+        Currency::withDate(null, fn () => Currency::fromEuro(10)->toUnitedStatesDollar());
+
+        $this->assertSame([['EUR', '2020-03-13'], ['EUR', 'latest']], $asked);
+        $this->assertSame([], FakeExchangeRates::$requests);
+    }
+
+    // What the fetch gives is quoted per dollar, so a precious metal comes back the right way round.
+    public function test_hands_the_resolver_a_fetch_from_the_feed(): void
+    {
+        Currency::resolveRatesUsing(fn (string $code, string $date, Closure $fetch): float => $fetch());
+
+        $this->assertUnitValue(10 / self::RATES['EUR'], Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+        $this->assertUnitValue(1589.76, Currency::fromGold(1)->toUnitedStatesDollar()->value);
+        $this->assertSame([
+            'https://api.frankfurter.dev/v2/rate/USD/EUR?date=2020-03-13',
+            'https://api.frankfurter.dev/v2/rate/XAU/USD?date=2020-03-13',
+        ], FakeExchangeRates::$requests);
+    }
+
+    public function test_asks_the_resolver_once_per_currency_and_day(): void
+    {
+        $calls = 0;
+
+        Currency::resolveRatesUsing(function () use (&$calls): float {
+            $calls++;
+
+            return 0.5;
+        });
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+        Currency::fromEuro(20)->toUnitedStatesDollar();
+
+        $this->assertSame(1, $calls);
+    }
+
+    // Laravel's Redis cache store, for one, hands a number back as a string.
+    public function test_accepts_a_resolved_rate_given_as_a_numeric_string(): void
+    {
+        Currency::resolveRatesUsing(fn (): string => '0.5');
+
+        $this->assertSame(20.0, Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+    }
+
+    #[DataProvider('unusableResolvedRates')]
+    public function test_refuses_a_resolved_rate_that_is_not_a_number_above_zero(mixed $rate): void
+    {
+        Currency::resolveRatesUsing(fn (): mixed => $rate);
+
+        $this->expectException(ExchangeRateException::class);
+        $this->expectExceptionMessageIs('The rate resolver gave no usable rate for EUR on 2020-03-13.');
+
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+    }
+
+    // A test's rates are the fake's alone, and must never end up in an app's cache.
+    public function test_leaves_the_resolver_out_while_faked(): void
+    {
+        Currency::resolveRatesUsing(fn (): float => 0.5);
+        Currency::fake(['EUR' => 0.9]);
+
+        $this->assertUnitValue(10.0, Currency::fromEuro(9)->toUnitedStatesDollar()->value);
+    }
+
+    // A resolver is set once as an app boots, while the state is flushed as each request or job starts.
+    public function test_keeps_the_resolver_when_the_state_is_flushed(): void
+    {
+        Currency::resolveRatesUsing(fn (): float => 0.5);
+        Currency::flushState();
+
+        $this->assertSame(20.0, Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+        $this->assertSame([], FakeExchangeRates::$requests);
+    }
+
+    // The rates the old resolver gave are forgotten with it.
+    public function test_goes_back_to_the_feed_once_the_resolver_is_removed(): void
+    {
+        Currency::resolveRatesUsing(fn (): float => 0.5);
+        Currency::fromEuro(10)->toUnitedStatesDollar();
+        Currency::resolveRatesUsing(null);
+
+        $this->assertUnitValue(10 / self::RATES['EUR'], Currency::fromEuro(10)->toUnitedStatesDollar()->value);
+        $this->assertCount(1, FakeExchangeRates::$requests);
     }
 
     // -----------------

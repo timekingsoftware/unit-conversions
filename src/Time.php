@@ -32,24 +32,18 @@ use TimeKing\UnitConversions\Time\Week;
  */
 abstract class Time extends Unit
 {
+    protected const array IDENTIFIERS = [
+        Week::class => ['w', 'weeks'],
+        Day::class => ['d', 'days'],
+        Hour::class => ['h', 'hours'],
+        Minute::class => ['m', 'minutes'],
+        Second::class => ['s', 'seconds'],
+        Millisecond::class => ['ms', 'milliseconds'],
+        Microsecond::class => ["\u{00B5}s", "\u{03BC}s", 'microseconds'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = Second::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'w', 'weeks' => Week::class,
-            'd', 'days' => Day::class,
-            'h', 'hours' => Hour::class,
-            'm', 'minutes' => Minute::class,
-            's', 'seconds' => Second::class,
-            'ms', 'milliseconds' => Millisecond::class,
-            "\u{00B5}s", "\u{03BC}s", 'microseconds' => Microsecond::class,
-            default => null,
-        };
-    }
 }

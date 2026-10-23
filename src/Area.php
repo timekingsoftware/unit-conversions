@@ -44,28 +44,22 @@ use TimeKing\UnitConversions\Area\SquareYard;
  */
 abstract class Area extends Unit
 {
+    protected const array IDENTIFIERS = [
+        SquareKilometer::class => ['km2', 'square_kilometers'],
+        Hectare::class => ['ha', 'hectares'],
+        SquareMeter::class => ['m2', 'square_meters'],
+        SquareDecimeter::class => ['dm2', 'square_decimeters'],
+        SquareCentimeter::class => ['cm2', 'square_centimeters'],
+        SquareMillimeter::class => ['mm2', 'square_millimeters'],
+        SquareMile::class => ['mi2', 'square_miles'],
+        Acre::class => ['ac', 'acres'],
+        SquareYard::class => ['yd2', 'square_yards'],
+        SquareFoot::class => ['ft2', 'square_feet'],
+        SquareInch::class => ['in2', 'square_inches'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = SquareMeter::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'km2', 'square_kilometers' => SquareKilometer::class,
-            'ha', 'hectares' => Hectare::class,
-            'm2', 'square_meters' => SquareMeter::class,
-            'dm2', 'square_decimeters' => SquareDecimeter::class,
-            'cm2', 'square_centimeters' => SquareCentimeter::class,
-            'mm2', 'square_millimeters' => SquareMillimeter::class,
-            'mi2', 'square_miles' => SquareMile::class,
-            'ac', 'acres' => Acre::class,
-            'yd2', 'square_yards' => SquareYard::class,
-            'ft2', 'square_feet' => SquareFoot::class,
-            'in2', 'square_inches' => SquareInch::class,
-            default => null,
-        };
-    }
 }

@@ -86,17 +86,20 @@ final class Fathom extends Length
 
 ### 2. Register the identifiers
 
-In the family's `classFromIdentifier()`, in magnitude order next to its siblings:
+In the family's `IDENTIFIERS`, in magnitude order next to its siblings:
 
 ```php
-'ftm', 'fathoms' => Fathom::class,
+Fathom::class => ['ftm', 'fathoms'],
 ```
+
+That order is the order `units()` lists the family in, and `docs/units.md` follows it. A unit class
+that is missing here fails `tests/MagicMethodTest.php`.
 
 The rules here are unforgiving, so check all of them:
 
-- **Arms must be lowercase.** `resolveUnitClass()` lowercases and trims before the lookup, so an arm
-  with a capital in it is dead code — and dead code fails the coverage gate. `'US gal'` would never
-  match; `'us gal'` is what makes `Volume::from(1, 'US gal')` work.
+- **Identifiers must be lowercase.** `resolveUnitClass()` lowercases and trims before the lookup, so an
+  identifier with a capital in it never matches, and its row in the family's test fails. `'US gal'`
+  would never match; `'us gal'` is what makes `Volume::from(1, 'US gal')` work.
 - **Two identifiers per unit**: the symbol (`'ftm'`) and the plural long form (`'fathoms'`). Uncountable
   names stay as they are — `'horsepower'`, `'hertz'`.
 - **The symbol has to read back as this unit.** A unit's JSON carries its symbol, which `from()` reads
@@ -109,7 +112,7 @@ The rules here are unforgiving, so check all of them:
 - **Check for a lowercased collision before you commit to a symbol.** A family cannot hold two units
   whose symbols differ only in case. That is why there is no millihertz, millipascal, millijoule or
   milliwatt: `mHz`/`MHz`, `mPa`/`MPa`, `mJ`/`MJ`, `mW`/`MW`. When you hit one, leave the unit out and
-  comment the colliding arm saying why — do not invent a disambiguating symbol nobody writes.
+  comment the colliding entry saying why — do not invent a disambiguating symbol nobody writes.
 - **Non-ASCII symbols are reachable through `from()`/`to()` only**, never through a magic method. Add
   both spellings for micro units: `"\u{00B5}g"` (micro sign) and `"\u{03BC}g"` (Greek mu).
 - **Imperial wins the plain name.** Where a unit exists in both systems, the unsuffixed class is the
@@ -120,7 +123,7 @@ The rules here are unforgiving, so check all of them:
 
 The docblock on the family is the *only* thing that makes `fromX()`/`toX()` visible to your IDE and to
 PHPStan, so a missing entry means level-10 errors for anyone who calls it. Add both, in the same order
-as the match arms:
+as `IDENTIFIERS`:
 
 ```php
  * @method static Fathom fromFathoms(float|int $value)
@@ -141,10 +144,10 @@ one in `conversions` for the unit itself.
 
 ### 5. List it in `docs/units.md`
 
-Add a row to the family's table, in the same order as the match arms. It needs the class, its
-`fromX()` methods, its identifiers in the order the arm lists them, and its symbol.
-`tests/UnitsDocumentationTest.php` reads the same four things from the family's source, and fails
-until the row matches exactly. If the name is ambiguous enough to need a class docblock, add a
+Add a row to the family's table, in the same order as `IDENTIFIERS`. It needs the class, its
+`fromX()` methods, its identifiers in the order `IDENTIFIERS` lists them, and its symbol.
+`tests/UnitsDocumentationTest.php` reads the same four things from the family, and fails until the row
+matches exactly and sits in the same place. If the name is ambiguous enough to need a class docblock, add a
 sentence under the table as well, like the ones under `Volume`.
 
 ### 6. Update the README when the behavior is surprising
@@ -217,7 +220,7 @@ final class Radian extends Angle
 ### 2. The family class
 
 `src/Angle.php` — abstract, extends `Unit` directly, and does exactly three things: declare
-`$baseUnit`, implement `classFromIdentifier()`, and carry the `@method` docblock.
+`IDENTIFIERS` and `$baseUnit`, and carry the `@method` docblock.
 
 ```php
 <?php
@@ -239,27 +242,21 @@ use TimeKing\UnitConversions\Angle\Radian;
  */
 abstract class Angle extends Unit
 {
+    protected const array IDENTIFIERS = [
+        Radian::class => ['rad', 'radians'],
+        Degree::class => ['deg', 'degrees'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = Radian::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'rad', 'radians' => Radian::class,
-            'deg', 'degrees' => Degree::class,
-            default => null,
-        };
-    }
 }
 ```
 
 Keep the shape identical to the existing families: `from` first in the docblock, then the `fromX()`
-entries in magnitude order, then `to`, then the `toX()` entries in the same order, and the
-`// -----------------` separator before the method. Consistency here is what makes a diff readable.
+entries in magnitude order, then `to`, then the `toX()` entries in the same order, matching
+`IDENTIFIERS`. Consistency here is what makes a diff readable.
 
 ### 3. Write the family's test
 
@@ -279,8 +276,8 @@ because that is how `tests/UnitsDocumentationTest.php` matches the section to th
 The tests are plain **PHPUnit**. A family's test is a `final` subclass of `tests/FamilyTestCase.php`,
 which declares the shared contract as three data-provider-driven tests: each identifier resolves to
 its class, and every unit round-trips through the base unit in both directions. A fourth checks that
-an unknown identifier throws `InvalidUnitException`, which needs the `default => null` arm. The
-subclass only names the family and supplies the rows. `tests/MagicMethodTest.php` covers the families
+an unknown identifier throws `InvalidUnitException`. The subclass only names the family and supplies
+the rows. `tests/MagicMethodTest.php` covers the families
 separately — it discovers them from `src/`, so a new one needs nothing registered there.
 
 ```php
@@ -365,8 +362,9 @@ tighter one, as `AreaTest.php` does. Two consequences:
 
 ### Covering everything
 
-- `identifiers` needs **one row per accepted identifier**, not per unit — every arm of the match,
-  including both micro spellings and any alternate symbol. An unlisted arm is an uncovered line.
+- `identifiers` needs **one row per accepted identifier**, not per unit — every identifier in
+  `IDENTIFIERS`, including both micro spellings and any alternate symbol. Nothing else checks that an
+  identifier resolves, so an unlisted one goes untested.
 - `conversions` needs **one row per unit**, in the same order as the family, so the two files can be
   read side by side.
 - Provider keys become the data set name in the failure output. `'us fluid ounce'` tells you which row

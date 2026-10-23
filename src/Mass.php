@@ -47,29 +47,23 @@ use TimeKing\UnitConversions\Mass\Tonne;
  */
 abstract class Mass extends Unit
 {
+    protected const array IDENTIFIERS = [
+        Tonne::class => ['t', 'tonnes'],
+        Kilogram::class => ['kg', 'kilograms'],
+        Gram::class => ['g', 'grams'],
+        Milligram::class => ['mg', 'milligrams'],
+        Microgram::class => ["\u{00B5}g", "\u{03BC}g", 'mcg', 'micrograms'],
+        Carat::class => ['ct', 'carats'],
+        LongTon::class => ['long tn', 'long_tons'],
+        ShortTon::class => ['short tn', 'short_tons'],
+        Stone::class => ['st', 'stones'],
+        Pound::class => ['lb', 'pounds'],
+        Ounce::class => ['oz', 'ounces'],
+        Grain::class => ['gr', 'grains'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = Gram::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            't', 'tonnes' => Tonne::class,
-            'kg', 'kilograms' => Kilogram::class,
-            'g', 'grams' => Gram::class,
-            'mg', 'milligrams' => Milligram::class,
-            "\u{00B5}g", "\u{03BC}g", 'mcg', 'micrograms' => Microgram::class,
-            'ct', 'carats' => Carat::class,
-            'long tn', 'long_tons' => LongTon::class,
-            'short tn', 'short_tons' => ShortTon::class,
-            'st', 'stones' => Stone::class,
-            'lb', 'pounds' => Pound::class,
-            'oz', 'ounces' => Ounce::class,
-            'gr', 'grains' => Grain::class,
-            default => null,
-        };
-    }
 }

@@ -50,30 +50,24 @@ use TimeKing\UnitConversions\Length\Yard;
  */
 abstract class Length extends Unit
 {
+    protected const array IDENTIFIERS = [
+        Kilometer::class => ['km', 'kilometers'],
+        Hectometer::class => ['hm', 'hectometers'],
+        Meter::class => ['m', 'meters'],
+        Decimeter::class => ['dm', 'decimeters'],
+        Centimeter::class => ['cm', 'centimeters'],
+        Millimeter::class => ['mm', 'millimeters'],
+        Micrometer::class => ["\u{00B5}m", "\u{03BC}m", 'micrometers'],
+        Nanometer::class => ['nm', 'nanometers'],
+        Mile::class => ['mi', 'miles'],
+        Yard::class => ['yd', 'yards'],
+        Foot::class => ['ft', 'feet'],
+        Inch::class => ['in', 'inches'],
+        NauticalMile::class => ['nmi', 'nautical_miles'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = Meter::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'km', 'kilometers' => Kilometer::class,
-            'hm', 'hectometers' => Hectometer::class,
-            'm', 'meters' => Meter::class,
-            'dm', 'decimeters' => Decimeter::class,
-            'cm', 'centimeters' => Centimeter::class,
-            'mm', 'millimeters' => Millimeter::class,
-            "\u{00B5}m", "\u{03BC}m", 'micrometers' => Micrometer::class,
-            'nm', 'nanometers' => Nanometer::class,
-            'mi', 'miles' => Mile::class,
-            'yd', 'yards' => Yard::class,
-            'ft', 'feet' => Foot::class,
-            'in', 'inches' => Inch::class,
-            'nmi', 'nautical_miles' => NauticalMile::class,
-            default => null,
-        };
-    }
 }

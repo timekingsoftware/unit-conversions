@@ -98,6 +98,24 @@ final class MagicMethodTest extends TestCase
     }
 
     /**
+     * `units()` is what an app builds a list of units from, so it has to hold every unit in the
+     * family's directory, keyed by the symbol its JSON carries.
+     *
+     * @param  class-string<Unit>  $family
+     */
+    #[DataProvider('families')]
+    public function test_lists_every_unit_by_its_symbol(string $family): void
+    {
+        $expected = [];
+
+        foreach (self::unitsOf($family) as $unit) {
+            $expected[new $unit(1)->jsonSerialize()['unit']] = $unit;
+        }
+
+        $this->assertEquals($expected, $family::units());
+    }
+
+    /**
      * `Unit::familyOf()` resolves a family by walking `get_parent_class()` up to the direct child
      * of `Unit`, so the hierarchy has to be exactly three levels deep: an abstract family under
      * `Unit`, and final units directly under that. An intermediate abstract class silently becomes

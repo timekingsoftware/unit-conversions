@@ -26,22 +26,16 @@ use TimeKing\UnitConversions\Speed\MilePerHour;
  */
 abstract class Speed extends Unit
 {
+    protected const array IDENTIFIERS = [
+        MeterPerSecond::class => ['m/s', 'meters_per_second'],
+        KilometerPerHour::class => ['km/h', 'kilometers_per_hour'],
+        FootPerSecond::class => ['ft/s', 'feet_per_second'],
+        MilePerHour::class => ['mph', 'miles_per_hour'],
+        Knot::class => ['kn', 'knots'],
+    ];
+
     /**
      * @var class-string<Unit>
      */
     protected string $baseUnit = MeterPerSecond::class;
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'm/s', 'meters_per_second' => MeterPerSecond::class,
-            'km/h', 'kilometers_per_hour' => KilometerPerHour::class,
-            'ft/s', 'feet_per_second' => FootPerSecond::class,
-            'mph', 'miles_per_hour' => MilePerHour::class,
-            'kn', 'knots' => Knot::class,
-            default => null,
-        };
-    }
 }

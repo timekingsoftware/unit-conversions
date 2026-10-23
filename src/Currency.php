@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TimeKing\UnitConversions;
 
 use BadMethodCallException;
+use Closure;
 use DateMalformedStringException;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -181,6 +182,44 @@ use TypeError;
  */
 abstract class Currency extends Unit
 {
+    protected const array IDENTIFIERS = [
+        UnitedStatesDollar::class => ['usd', 'united_states_dollar', 'united_states_dollars'],
+        AustralianDollar::class => ['aud', 'australian_dollar', 'australian_dollars'],
+        BrazilianReal::class => ['brl', 'brazilian_real', 'brazilian_reais'],
+        CanadianDollar::class => ['cad', 'canadian_dollar', 'canadian_dollars'],
+        SwissFranc::class => ['chf', 'swiss_franc', 'swiss_francs'],
+        ChineseYuan::class => ['cny', 'chinese_yuan'],
+        CzechKoruna::class => ['czk', 'czech_koruna', 'czech_korunas'],
+        DanishKrone::class => ['dkk', 'danish_krone', 'danish_kroner'],
+        Euro::class => ['eur', 'euro', 'euros'],
+        BritishPound::class => ['gbp', 'british_pound', 'british_pounds'],
+        HongKongDollar::class => ['hkd', 'hong_kong_dollar', 'hong_kong_dollars'],
+        HungarianForint::class => ['huf', 'hungarian_forint', 'hungarian_forints'],
+        IndonesianRupiah::class => ['idr', 'indonesian_rupiah'],
+        IsraeliNewShekel::class => ['ils', 'israeli_new_shekel', 'israeli_new_shekels'],
+        IndianRupee::class => ['inr', 'indian_rupee', 'indian_rupees'],
+        IcelandicKrona::class => ['isk', 'icelandic_krona', 'icelandic_kronur'],
+        JapaneseYen::class => ['jpy', 'japanese_yen'],
+        SouthKoreanWon::class => ['krw', 'south_korean_won'],
+        MexicanPeso::class => ['mxn', 'mexican_peso', 'mexican_pesos'],
+        MalaysianRinggit::class => ['myr', 'malaysian_ringgit'],
+        NorwegianKrone::class => ['nok', 'norwegian_krone', 'norwegian_kroner'],
+        NewZealandDollar::class => ['nzd', 'new_zealand_dollar', 'new_zealand_dollars'],
+        PhilippinePeso::class => ['php', 'philippine_peso', 'philippine_pesos'],
+        PolishZloty::class => ['pln', 'polish_zloty', 'polish_zlotys'],
+        RomanianLeu::class => ['ron', 'romanian_leu', 'romanian_lei'],
+        SwedishKrona::class => ['sek', 'swedish_krona', 'swedish_kronor'],
+        SingaporeDollar::class => ['sgd', 'singapore_dollar', 'singapore_dollars'],
+        ThaiBaht::class => ['thb', 'thai_baht'],
+        TurkishLira::class => ['try', 'turkish_lira', 'turkish_liras'],
+        NewTaiwanDollar::class => ['twd', 'new_taiwan_dollar', 'new_taiwan_dollars'],
+        Silver::class => ['xag', 'silver'],
+        Gold::class => ['xau', 'gold'],
+        Palladium::class => ['xpd', 'palladium'],
+        Platinum::class => ['xpt', 'platinum'],
+        SouthAfricanRand::class => ['zar', 'south_african_rand'],
+    ];
+
     private const string ENDPOINT = 'https://api.frankfurter.dev/v2';
 
     /**
@@ -232,6 +271,15 @@ abstract class Currency extends Unit
      */
     private static array $fetched = [];
 
+    /**
+     * What `resolveRatesUsing()` was given, or null to fetch straight from the feed.
+     *
+     * Configuration rather than state, set once as an app boots, so `flushState()` leaves it alone.
+     *
+     * @var (Closure(string, string, Closure(): float): mixed)|null
+     */
+    private static ?Closure $resolver = null;
+
     // -----------------
 
     /**
@@ -278,6 +326,22 @@ abstract class Currency extends Unit
     }
 
     /**
+     * Puts a callback in front of the feed, such as a cache that outlives the process.
+     *
+     * It is given the currency's ISO code, the day as `Y-m-d` or `latest`, and a closure that fetches
+     * the rate from the feed, and returns how much of the currency one dollar buys. It is asked once
+     * per currency and day in a process, and never while the rates are faked.
+     *
+     * @param  (callable(string $code, string $date, Closure(): float $fetch): mixed)|null  $resolver  Null to fetch straight from the feed again.
+     */
+    public static function resolveRatesUsing(?callable $resolver): void
+    {
+        self::$resolver = $resolver === null ? null : $resolver(...);
+
+        self::flushRates();
+    }
+
+    /**
      * Forgets every rate fetched so far, and every fetch that failed, so the next conversion fetches again.
      */
     public static function flushRates(): void
@@ -288,6 +352,7 @@ abstract class Currency extends Unit
 
     /**
      * Puts the family back the way a fresh process has it: the latest rates, none fetched yet.
+     * The resolver stays, since it is set once as the app boots rather than per request.
      *
      * A long-running process such as Octane or a queue worker should call this as each request or
      * job starts, so a pinned day does not carry over and the latest rates do not go stale.
@@ -464,7 +529,11 @@ abstract class Currency extends Unit
         }
 
         try {
-            return self::$rates[$date][$code] ??= self::$fake === null ? self::fetchRate($date, $code, $pricedInDollars) : self::fakedRate($date, $code);
+            return self::$rates[$date][$code] ??= match (true) {
+                self::$fake !== null => self::fakedRate($date, $code),
+                self::$resolver !== null => self::resolvedRate(self::$resolver, $date, $code, $pricedInDollars),
+                default => self::fetchRate($date, $code, $pricedInDollars),
+            };
         } catch (ExchangeRateException $exception) {
             throw self::$failures[$date][$code] = $exception;
         }
@@ -483,6 +552,25 @@ abstract class Currency extends Unit
         $rate = is_array($rate) ? ($rate[$date] ?? null) : $rate;
 
         return $rate ?? throw new ExchangeRateException($date === 'latest' ? "No latest $code exchange rate was faked." : "No $code exchange rate was faked for $date.");
+    }
+
+    /**
+     * The rate the resolver gives for the currency and day. It may come out of a cache, which can
+     * hand a number back as a string, so anything numeric goes.
+     *
+     * @param  Closure(string, string, Closure(): float): mixed  $resolver
+     *
+     * @throws ExchangeRateException If the rate is not a number above zero, or the resolver's fetch fails.
+     */
+    private static function resolvedRate(Closure $resolver, string $date, string $code, bool $pricedInDollars): float
+    {
+        $rate = $resolver($code, $date, static fn (): float => self::fetchRate($date, $code, $pricedInDollars));
+
+        if (is_numeric($rate) === false || $rate <= 0) {
+            throw new ExchangeRateException('The rate resolver gave no usable rate for '.self::describe($code, $date).'.');
+        }
+
+        return (float) $rate;
     }
 
     /**
@@ -536,49 +624,5 @@ abstract class Currency extends Unit
         }
 
         return $pricedInDollars ? 1 / $rate : $rate;
-    }
-
-    // -----------------
-
-    public static function classFromIdentifier(string $identifier): ?string
-    {
-        return match ($identifier) {
-            'usd', 'united_states_dollar', 'united_states_dollars' => UnitedStatesDollar::class,
-            'aud', 'australian_dollar', 'australian_dollars' => AustralianDollar::class,
-            'brl', 'brazilian_real', 'brazilian_reais' => BrazilianReal::class,
-            'cad', 'canadian_dollar', 'canadian_dollars' => CanadianDollar::class,
-            'chf', 'swiss_franc', 'swiss_francs' => SwissFranc::class,
-            'cny', 'chinese_yuan' => ChineseYuan::class,
-            'czk', 'czech_koruna', 'czech_korunas' => CzechKoruna::class,
-            'dkk', 'danish_krone', 'danish_kroner' => DanishKrone::class,
-            'eur', 'euro', 'euros' => Euro::class,
-            'gbp', 'british_pound', 'british_pounds' => BritishPound::class,
-            'hkd', 'hong_kong_dollar', 'hong_kong_dollars' => HongKongDollar::class,
-            'huf', 'hungarian_forint', 'hungarian_forints' => HungarianForint::class,
-            'idr', 'indonesian_rupiah' => IndonesianRupiah::class,
-            'ils', 'israeli_new_shekel', 'israeli_new_shekels' => IsraeliNewShekel::class,
-            'inr', 'indian_rupee', 'indian_rupees' => IndianRupee::class,
-            'isk', 'icelandic_krona', 'icelandic_kronur' => IcelandicKrona::class,
-            'jpy', 'japanese_yen' => JapaneseYen::class,
-            'krw', 'south_korean_won' => SouthKoreanWon::class,
-            'mxn', 'mexican_peso', 'mexican_pesos' => MexicanPeso::class,
-            'myr', 'malaysian_ringgit' => MalaysianRinggit::class,
-            'nok', 'norwegian_krone', 'norwegian_kroner' => NorwegianKrone::class,
-            'nzd', 'new_zealand_dollar', 'new_zealand_dollars' => NewZealandDollar::class,
-            'php', 'philippine_peso', 'philippine_pesos' => PhilippinePeso::class,
-            'pln', 'polish_zloty', 'polish_zlotys' => PolishZloty::class,
-            'ron', 'romanian_leu', 'romanian_lei' => RomanianLeu::class,
-            'sek', 'swedish_krona', 'swedish_kronor' => SwedishKrona::class,
-            'sgd', 'singapore_dollar', 'singapore_dollars' => SingaporeDollar::class,
-            'thb', 'thai_baht' => ThaiBaht::class,
-            'try', 'turkish_lira', 'turkish_liras' => TurkishLira::class,
-            'twd', 'new_taiwan_dollar', 'new_taiwan_dollars' => NewTaiwanDollar::class,
-            'xag', 'silver' => Silver::class,
-            'xau', 'gold' => Gold::class,
-            'xpd', 'palladium' => Palladium::class,
-            'xpt', 'platinum' => Platinum::class,
-            'zar', 'south_african_rand' => SouthAfricanRand::class,
-            default => null,
-        };
     }
 }
