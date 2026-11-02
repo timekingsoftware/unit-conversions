@@ -11,7 +11,6 @@ use TimeKing\UnitConversions\FuelEconomy\MilesPerGallonImperial;
 
 /**
  * @method static FuelEconomy from(float|int $value, string $unit)
- * @method static FuelEconomy parse(string $value, ?string $locale = null)
  * @method static KilometerPerLiter fromKilometersPerLiter(float|int $value)
  * @method static LiterPerHundredKilometers fromLitersPerHundredKilometers(float|int $value)
  * @method static MilesPerGallon fromMilesPerGallon(float|int $value)

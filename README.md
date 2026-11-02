@@ -67,20 +67,6 @@ Kilometer::from(1500, 'm')->value;   // 1.5    — converted into Kilometer
 Kilometer::fromMeters(1500)->value;  // 1.5    — same thing
 ```
 
-`parse()` reads a number followed by a unit, as someone types one or as `format()` writes one. The
-number is read the way the locale writes it, and the unit can be any identifier `from()` takes. It
-returns what `from()` would, so on a concrete unit the value is converted into it:
-
-```php
-Length::parse('1.5 km', 'en');           // Kilometer(1.5)
-Length::parse('1.234,5 m', 'nl');        // Meter(1234.5)
-Temperature::parse('20°C', 'en');        // Celsius(20.0)
-Kilometer::parse('1500 m', 'en');        // Kilometer(1.5)
-```
-
-Without a locale it reads the ambient one, as [`format()`](#formatting) writes it. Anything that is not
-a number followed by a unit of the family throws `InvalidUnitException`.
-
 ## Converting
 
 ```php
@@ -206,7 +192,8 @@ Two families behave in ways worth knowing:
 - `FuelEconomy` compares economy, so using less fuel is greater: 5 l/100km is greater than 6 l/100km,
   and equal to 20 km/l. 0 l/100km is infinite economy, greater than any other and equal only to itself.
 
-Comparing two currencies converts them, so it needs their rates like any conversion.
+Comparing two currencies converts them, so it needs their rates like any conversion. Amounts in the
+same currency compare, and divide, without one.
 
 ## Time and DateInterval
 
@@ -227,12 +214,13 @@ $date->add(Time::fromMinutes(90)->toDateInterval());
 
 `toDateInterval()` fills in days, hours, minutes, seconds and microseconds, and a negative value gives
 an inverted interval. A day counts as 86,400 seconds, as `Day` does, so a `diff()` across a change to or
-from daylight saving time still counts its calendar day as 24 hours.
+from daylight saving time still counts its calendar day as 24 hours. A value that is not finite, or
+longer than about 292,000 years, has more microseconds than an int holds and throws
+`InvalidUnitException`.
 
 A month or a year has no fixed length, so `fromDateInterval()` refuses an interval that counts them,
 unless it came from `diff()`, which counts its days as well. It also refuses one made by
-`DateInterval::createFromDateString()`, which keeps only its text; `Time::parse('15 minutes')` reads
-text like that. Both throw `InvalidUnitException`.
+`DateInterval::createFromDateString()`, which keeps only its text. Both throw `InvalidUnitException`.
 
 ## Formatting
 
@@ -412,7 +400,7 @@ Currency::resolveRatesUsing(function (string $code, string $date, Closure $fetch
 
 The callback is asked once per currency and day in a process, which then holds the rate as before.
 A numeric string is fine, as some caches hand a number back that way, but anything that is not a
-number above zero throws `ExchangeRateException`. So does a fetch that fails, which leaves the cache
+finite number above zero throws `ExchangeRateException`. So does a fetch that fails, which leaves the cache
 empty, and the process remembers the failure as it would without a callback.
 
 `flushState()` leaves the callback in place, so an Octane worker keeps it from one request to the next,
@@ -471,8 +459,8 @@ protected function tearDown(): void
 | Situation | Exception |
 | --- | --- |
 | Unknown identifier, e.g. `Length::from(1, 'parsec')` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
-| Text that is not a number followed by a unit, e.g. `Length::parse('about 5 km')` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
 | A `DateInterval` without a fixed length, e.g. `Time::fromDateInterval(new DateInterval('P1M'))` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
+| A `Time` a `DateInterval` cannot hold, e.g. `Time::fromSeconds(INF)->toDateInterval()` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
 | Unit from another family, e.g. `Area::fromSquareMeters(1)->to(Meter::class)` | `TimeKing\UnitConversions\Exceptions\IncompatibleUnitException` |
 | Unsupported magic method, e.g. `Length::fromMeters(1)->toParsecs()` | `BadMethodCallException` |
 | No exchange rate for a currency and day, e.g. `Currency::withDate('1998-01-05', fn () => Currency::fromEuro(1)->toUnitedStatesDollar())`, a failed request, or no usable rate from `resolveRatesUsing()` | `TimeKing\UnitConversions\Exceptions\ExchangeRateException` |

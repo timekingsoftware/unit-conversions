@@ -34,7 +34,8 @@ final class TimeTest extends FamilyTestCase
             'day plural' => ['days', Day::class],
             'hour symbol' => ['h', Hour::class],
             'hour plural' => ['hours', Hour::class],
-            'minute symbol' => ['m', Minute::class],
+            'minute symbol' => ['min', Minute::class],
+            'minute short symbol' => ['m', Minute::class],
             'minute plural' => ['minutes', Minute::class],
             'second symbol' => ['s', Second::class],
             'second plural' => ['seconds', Second::class],
@@ -70,6 +71,19 @@ final class TimeTest extends FamilyTestCase
             'years' => [new DateInterval('P1Y')],
             // Even one that reads like a fixed length: such an interval keeps only its text.
             'made from a string' => [DateInterval::createFromDateString('1 day')],
+        ];
+    }
+
+    /**
+     * @return array<string, array{float}>
+     */
+    public static function secondsADateIntervalCannotHold(): array
+    {
+        return [
+            'more microseconds than an int holds' => [1E13],
+            'infinite' => [INF],
+            'negative infinite' => [-INF],
+            'not a number' => [NAN],
         ];
     }
 
@@ -128,5 +142,24 @@ final class TimeTest extends FamilyTestCase
     public function test_reads_back_its_own_date_interval(): void
     {
         $this->assertEquals(new Second(130500.25), Time::fromDateInterval(Time::fromSeconds(130500.25)->toDateInterval()));
+    }
+
+    public function test_turns_the_longest_value_an_int_of_microseconds_holds_into_a_date_interval(): void
+    {
+        $this->assertSame(104166666, Time::fromSeconds(9E12)->toDateInterval()->d);
+    }
+
+    #[DataProvider('secondsADateIntervalCannotHold')]
+    public function test_refuses_to_turn_a_value_a_date_interval_cannot_hold_into_one(float $seconds): void
+    {
+        $this->expectException(InvalidUnitException::class);
+
+        Time::fromSeconds($seconds)->toDateInterval();
+    }
+
+    // 'm' is a meter everywhere else, so a minute is written as 'min'.
+    public function test_formats_a_minute_as_min(): void
+    {
+        $this->assertSame('90.00 min', Time::fromMinutes(90)->format(locale: 'en'));
     }
 }

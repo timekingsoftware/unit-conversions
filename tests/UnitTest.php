@@ -71,38 +71,6 @@ final class UnitTest extends TestCase
             'dividing by' => [fn () => Area::fromHectares(1)->divide(new Meter(5))],
             'summing' => [fn () => Area::sum(Area::fromHectares(1), new Meter(5))],
             'averaging one' => [fn () => Area::average(new Meter(5))],
-            'parsing' => [fn () => Area::parse('5 '.Meter::class, 'en')],
-        ];
-    }
-
-    /**
-     * @return array<string, array{string}>
-     */
-    public static function unparsableValues(): array
-    {
-        return [
-            'no number' => ['ha'],
-            'no unit' => ['1.5'],
-            'nothing at all' => [' '],
-            'an unknown unit' => ['1.5 parsec'],
-            'a unit after text' => ['about 1.5 ha'],
-        ];
-    }
-
-    /**
-     * Each row is formatted in a locale and read back in the same one.
-     *
-     * @return array<string, array{string}>
-     */
-    public static function locales(): array
-    {
-        return [
-            'English' => ['en'],
-            'Dutch' => ['nl'],
-            // Groups digits with a narrow no-break space.
-            'French' => ['fr'],
-            // Groups digits with an apostrophe.
-            'Swiss German' => ['de-CH'],
         ];
     }
 
@@ -194,44 +162,6 @@ final class UnitTest extends TestCase
         // On a family the value is taken as-is; on a concrete unit it is converted into it.
         $this->assertSame(2E6, Area::from(2E6, 'm2')->value);
         $this->assertSame(2.0, SquareKilometer::from(2E6, 'm2')->value);
-    }
-
-    public function test_parses_a_number_followed_by_a_unit(): void
-    {
-        $this->assertEquals(new Hectare(1.5), Area::parse('1.5 ha', 'en'));
-        $this->assertEquals(new Hectare(1.5), Area::parse('1.5ha', 'en'));
-        $this->assertEquals(new Hectare(-2.0), Area::parse("\u{00A0} -2  HECTARES \t", 'en'));
-    }
-
-    public function test_parses_the_number_as_the_locale_writes_it(): void
-    {
-        $this->assertEquals(new SquareMeter(1234.5), Area::parse('1.234,5 m2', 'nl'));
-    }
-
-    public function test_parses_in_the_locale_laravel_is_set_to(): void
-    {
-        $this->assertEquals(new Hectare(1.5), Number::withLocale('nl', fn () => Area::parse('1,5 ha')));
-    }
-
-    public function test_converts_a_parsed_value_into_the_unit_it_is_called_on(): void
-    {
-        $this->assertEquals(new Hectare(1.5), Hectare::parse('15000 m2', 'en'));
-    }
-
-    #[DataProvider('locales')]
-    public function test_reads_back_what_format_writes(string $locale): void
-    {
-        $area = Area::fromSquareMeters(-1234567.5);
-
-        $this->assertEquals($area, Area::parse($area->format(locale: $locale), $locale));
-    }
-
-    #[DataProvider('unparsableValues')]
-    public function test_rejects_a_value_it_cannot_read_as_a_number_and_a_unit(string $value): void
-    {
-        $this->expectException(InvalidUnitException::class);
-
-        Area::parse($value, 'en');
     }
 
     // -----------------
@@ -329,15 +259,13 @@ final class UnitTest extends TestCase
         $this->assertSame('1.00 ha', Area::fromHectares(1)->format(locale: 'en-x-99'));
     }
 
-    // The same goes for parsing, which shares format()'s formatters, and for naming a unit.
-    public function test_keeps_only_a_few_formatters_however_many_locales_it_parses_and_names_units_in(): void
+    // The same goes for naming a unit.
+    public function test_keeps_only_a_few_formatters_however_many_locales_it_names_units_in(): void
     {
         for ($i = 0; $i < 100; $i++) {
-            Area::parse('1 ha', "en-x-$i");
             Area::fromHectares(1)->formatLong(locale: "en-x-$i");
         }
 
-        $this->assertCount(16, (array) new ReflectionProperty(Unit::class, 'formatters')->getValue());
         $this->assertCount(16, (array) new ReflectionProperty(Unit::class, 'messageFormatters')->getValue());
         $this->assertSame('1.00 hectares', Area::fromHectares(1)->formatLong(locale: 'en-x-99'));
     }

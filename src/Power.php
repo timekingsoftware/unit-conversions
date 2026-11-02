@@ -13,7 +13,6 @@ use TimeKing\UnitConversions\Power\Watt;
 
 /**
  * @method static Power from(float|int $value, string $unit)
- * @method static Power parse(string $value, ?string $locale = null)
  * @method static Gigawatt fromGigawatts(float|int $value)
  * @method static Megawatt fromMegawatts(float|int $value)
  * @method static Kilowatt fromKilowatts(float|int $value)

@@ -15,5 +15,5 @@ final class Minute extends Time
 
     protected float|int $factor = 60;
 
-    protected string $symbol = 'm';
+    protected string $symbol = 'min';
 }

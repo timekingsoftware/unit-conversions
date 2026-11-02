@@ -67,10 +67,9 @@ returns the declared spelling of a class name, so neither cache can grow without
 long-running worker. Do not add a cache keyed by identifier strings: those come from user input, so
 every variation in case or whitespace would become a new entry. `$identifiers` holds each family's
 `IDENTIFIERS` turned around, so `classFromIdentifier()` is a key lookup; it is keyed by class and
-holds only registered identifiers, never what was looked up. `$formatters` (shared by `format()` and
-`parse()`) and `formatLong()`'s `$messageFormatters` are the caches keyed by something an app may take
-from a request, its locale, so each keeps only the 16 most recent. `format()` writes out what
-`formatter()` does instead of calling it, because the call alone costs it about 2%.
+holds only registered identifiers, never what was looked up. `format()`'s `$formatters` and
+`formatLong()`'s `$messageFormatters` are the caches keyed by something an app may take from a request,
+its locale, so each keeps only the 16 most recent.
 
 Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base unit itself) and
 `SymmetricalUnit` (single `$factor` = base units per one of this unit). Anything non-linear —
@@ -134,8 +133,12 @@ so it doesn't depend on the scale.
 Comparisons (`compareTo()` and the `is*()` methods built on it, plus the static `min()`/`max()`)
 deliberately bypass `amountInThisUnit()`. They compare both sides in the family's base unit, so
 temperatures compare as readings, and `$a > $b` always agrees with `$b < $a`, even for `FuelEconomy`,
-whose km/l and l/100km run in opposite directions. Equality has a relative 1e-9 tolerance, and
-every other comparison derives from `compareTo()`, so they stay consistent with it.
+whose km/l and l/100km run in opposite directions. `Currency` overrides `compareTo()` and `divide()` so
+amounts in one currency skip the rate, which would only scale both alike: it compares them as dollars.
+No other family may skip the base unit, since a raw value is ordered wrong for l/100km and scaled wrong
+for Celsius. Do not route the traits through a shared hook for this either: one extra call cost
+comparisons 25–35%. Equality has a relative 1e-9 tolerance, and every other comparison derives from
+`compareTo()`, so they stay consistent with it.
 
 ## Tests
 

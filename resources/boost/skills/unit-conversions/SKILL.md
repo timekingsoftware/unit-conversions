@@ -30,7 +30,6 @@ use TimeKing\UnitConversions\Length;
 
 Length::fromMeters(1500);      // Meter(1500.0) — magic method, IDE-completed; prefer this
 Length::from(1500, 'm');       // Meter(1500.0) — identifier, for user input
-Length::parse('1.5 km', 'en'); // Kilometer(1.5) — number and unit in one string, as typed or as format() wrote it
 new Kilometer(1.5);            // the value is already in that unit
 
 Length::fromMeters(1500)->toKilometers()->value;   // 1.5
@@ -41,11 +40,6 @@ Length::fromKilometers(3)->toBaseUnit();           // Meter(3000.0)
 `to()` and `from()` accept a short identifier (`'kg'`), a long one (`'kilograms'`) or a fully
 qualified unit class. `toX()`/`fromX()` snake-case everything after the prefix and look that up,
 so `toNauticalMiles()` resolves `nautical_miles`.
-
-`parse()` reads the number the way the locale writes it (`'1.234,5 m'` in `'nl'`), and without a
-locale in the ambient one, as `format()` writes it. The unit is any identifier `from()` takes. Text that
-is not a number followed by a unit of the family throws `InvalidUnitException`, so it is the one call
-to make on a free-text field, rather than splitting the string yourself.
 
 `Length::units()` lists the family's unit classes keyed by symbol (`['km' => Kilometer::class, ...]`),
 in the order `docs/units.md` lists them. Build a unit picker from it rather than a hardcoded list: a
@@ -99,13 +93,13 @@ numbers, and even the same quantity picks up float rounding in a conversion.
 the arguments unchanged. Values within a relative 1e-9 of each other are equal. Unlike `add()`,
 temperatures compare as readings (0 °C is greater than 0 °F). `FuelEconomy` compares economy, so
 5 l/100km is *greater* than 6 l/100km, and 0 l/100km (infinite economy) is greater than any other.
+Comparing two currencies needs their rates; amounts in the same currency compare and divide without one.
 
 **`Time` converts to and from `DateInterval`; don't add up its fields yourself.**
 `Time::fromDateInterval($a->diff($b))` and `$date->add(Time::fromHours(36)->toDateInterval())`. A day
 counts as 86,400 seconds, so a `diff()` across a daylight saving change counts its calendar day as 24
 hours. An interval in months or years throws `InvalidUnitException` unless it came from `diff()`, and so
-does any made by `DateInterval::createFromDateString()`. For text such as `'15 minutes'`, use
-`Time::parse()`.
+does any made by `DateInterval::createFromDateString()`.
 
 **Imperial wins the plain name.** `Gallon`, `Quart`, `Pint` and `FluidOunce` are imperial;
 `GallonUs`, `QuartUs`, `PintUs` and `FluidOunceUs` are the US liquid ones. `Cup`, `Tablespoon` and
@@ -243,8 +237,8 @@ minus sign on a value that rounds to zero.
 | Situation | Exception |
 | --- | --- |
 | Unknown identifier, or a class that is not a concrete unit | `Exceptions\InvalidUnitException` |
-| Text `parse()` cannot read as a number followed by a unit | `Exceptions\InvalidUnitException` |
 | A `DateInterval` in months or years, or from `createFromDateString()`, given to `Time::fromDateInterval()` | `Exceptions\InvalidUnitException` |
+| A `Time` that is not finite, or longer than about 292,000 years, given to `toDateInterval()` | `Exceptions\InvalidUnitException` |
 | A unit from another family | `Exceptions\IncompatibleUnitException` |
 | `toX()`/`fromX()` naming no registered identifier | `BadMethodCallException` |
 | A non-numeric value passed to `fromX()` | `TypeError` |

@@ -16,7 +16,6 @@ use TimeKing\UnitConversions\Time\Week;
 
 /**
  * @method static Time from(float|int $value, string $unit)
- * @method static Time parse(string $value, ?string $locale = null)
  * @method static Week fromWeeks(float|int $value)
  * @method static Day fromDays(float|int $value)
  * @method static Hour fromHours(float|int $value)
@@ -39,7 +38,7 @@ abstract class Time extends Unit
         Week::class => ['w', 'weeks'],
         Day::class => ['d', 'days'],
         Hour::class => ['h', 'hours'],
-        Minute::class => ['m', 'minutes'],
+        Minute::class => ['min', 'm', 'minutes'],
         Second::class => ['s', 'seconds'],
         Millisecond::class => ['ms', 'milliseconds'],
         Microsecond::class => ["\u{00B5}s", "\u{03BC}s", 'microseconds'],
@@ -67,7 +66,7 @@ abstract class Time extends Unit
         $fromString = get_object_vars($interval)['from_string'] ?? false;
 
         if ($fromString === true || ($interval->days === false && ($interval->y !== 0 || $interval->m !== 0))) {
-            throw new InvalidUnitException('A DateInterval in months or years has no fixed length, and one made by createFromDateString() keeps only its text, which Time::parse() reads when it is a number and a unit.');
+            throw new InvalidUnitException('A DateInterval in months or years has no fixed length, and one made by createFromDateString() keeps only its text.');
         }
 
         $days = $interval->days === false ? $interval->d : $interval->days;
@@ -79,11 +78,20 @@ abstract class Time extends Unit
     /**
      * The value as a DateInterval of days, hours, minutes, seconds and microseconds, which
      * `DateTime::add()` and `sub()` take. A negative value gives an inverted interval.
+     *
+     * @throws InvalidUnitException If the value is not finite, or has more microseconds than an int holds.
      */
     public function toDateInterval(): DateInterval
     {
         $seconds = $this->convertTo(Second::class)->value;
-        $microseconds = (int) round(abs($seconds) * 1E6);
+        $rounded = round(abs($seconds) * 1E6);
+
+        // Also false for NAN and INF.
+        if (($rounded < PHP_INT_MAX) === false) {
+            throw new InvalidUnitException('Only a finite Time shorter than about 292,000 years fits in a DateInterval.');
+        }
+
+        $microseconds = (int) $rounded;
 
         $interval = new DateInterval('PT0S');
         $interval->d = intdiv($microseconds, 86_400_000_000);

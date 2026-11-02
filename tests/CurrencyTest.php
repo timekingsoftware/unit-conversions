@@ -295,6 +295,9 @@ final class CurrencyTest extends FamilyTestCase
             'negative' => [-0.5],
             'not a number' => ['0.5 EUR'],
             'nothing' => [null],
+            'NaN' => [NAN],
+            'infinite' => [INF],
+            'too large for a float' => ['1e400'],
         ];
     }
 
@@ -306,6 +309,8 @@ final class CurrencyTest extends FamilyTestCase
         return [
             'zero' => [['EUR' => 0]],
             'negative on one day' => [['EUR' => ['2020-03-13' => 0.9, '2020-03-14' => -0.9]]],
+            'NaN' => [['EUR' => NAN]],
+            'infinite' => [['EUR' => INF]],
         ];
     }
 
@@ -738,10 +743,10 @@ final class CurrencyTest extends FamilyTestCase
      * @param  array<string, float|int|array<string, float|int>>  $rates
      */
     #[DataProvider('unusableFakes')]
-    public function test_refuses_a_faked_rate_that_is_not_more_than_zero(array $rates): void
+    public function test_refuses_a_faked_rate_that_is_not_a_finite_number_above_zero(array $rates): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageIs('The faked EUR exchange rate has to be more than zero.');
+        $this->expectExceptionMessageIs('The faked EUR exchange rate has to be a finite number above zero.');
 
         Currency::fake($rates);
     }
@@ -821,7 +826,7 @@ final class CurrencyTest extends FamilyTestCase
         Currency::assertNothingFetched();
     }
 
-    // Comparing converts, so it asks for rates like any conversion.
+    // Comparing two currencies converts, so it asks for rates like any conversion.
     public function test_compares_amounts_at_their_rates(): void
     {
         Currency::fake(['EUR' => 0.9, 'GBP' => 0.8]);
@@ -830,6 +835,27 @@ final class CurrencyTest extends FamilyTestCase
         $this->assertTrue(Currency::fromBritishPound(9)->isGreaterThan(Currency::fromEuro(9)));
 
         Currency::assertFetched('GBP', '2020-03-13');
+    }
+
+    // A rate would scale both sides alike, so a feed that is down must not stop it.
+    public function test_compares_amounts_in_one_currency_without_a_rate(): void
+    {
+        Currency::fake();
+
+        $this->assertTrue(Currency::fromEuro(5)->isGreaterThan(Currency::fromEuro(3)));
+        $this->assertTrue(Currency::fromEuro(5)->isEqualTo(5));
+        $this->assertEquals(Currency::fromEuro(5), Currency::max(Currency::fromEuro(3), Currency::fromEuro(5)));
+
+        Currency::assertNothingFetched();
+    }
+
+    public function test_divides_amounts_in_one_currency_without_a_rate(): void
+    {
+        Currency::fake();
+
+        $this->assertSame(2.0, Currency::fromEuro(6)->divide(Currency::fromEuro(3)));
+
+        Currency::assertNothingFetched();
     }
 
     // Without a fake nothing is recorded, so an assertion would pass or fail for the wrong reason.

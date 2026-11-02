@@ -173,30 +173,6 @@ abstract class Unit implements JsonSerializable, Stringable
     }
 
     /**
-     * Reads a number followed by a unit, such as `'1.5 km'`, `'20°C'` or, in Dutch, `'1.234,5 km'`,
-     * so what `format()` writes reads back. Called on a family or on a concrete unit, it returns
-     * what `from()` would.
-     *
-     * @param  string  $value  The number as the locale writes it, then any identifier `from()` takes.
-     * @param  string|null  $locale  The locale the number is written for, or null for the default locale.
-     *
-     * @throws IncompatibleUnitException If the unit belongs to another family.
-     * @throws InvalidUnitException If the value is not a number followed by a unit of this family.
-     */
-    public static function parse(string $value, ?string $locale = null): Unit
-    {
-        $value = static::squish($value);
-        $offset = 0;
-        $number = self::formatter($locale)->parse($value, NumberFormatter::TYPE_DOUBLE, $offset);
-
-        if ($number === false || $offset === strlen($value)) {
-            throw new InvalidUnitException("Cannot read '$value' as a number followed by a unit.");
-        }
-
-        return static::from($number, substr($value, $offset));
-    }
-
-    /**
      * `from()` for a unit class that is already resolved.
      *
      * @template T of Unit
@@ -423,7 +399,6 @@ abstract class Unit implements JsonSerializable, Stringable
      */
     public function format(bool $symbol = true, ?int $precision = null, ?string $locale = null): string
     {
-        // `formatter()` written out, since the call alone would cost `format()` some 2%.
         $locale ??= class_exists(Number::class) ? Number::defaultLocale() : Locale::getDefault();
 
         if (isset(self::$formatters[$locale]) === false && count(self::$formatters) >= 16) {
@@ -477,21 +452,6 @@ abstract class Unit implements JsonSerializable, Stringable
     protected function skeleton(): string
     {
         return 'unit/'.static::CLDR_UNIT;
-    }
-
-    /**
-     * The decimal formatter for the locale given, or else for the ambient one: whatever
-     * `Illuminate\Support\Number` is set to when that class is available, and intl's default otherwise.
-     */
-    private static function formatter(?string $locale): NumberFormatter
-    {
-        $locale ??= class_exists(Number::class) ? Number::defaultLocale() : Locale::getDefault();
-
-        if (isset(self::$formatters[$locale]) === false && count(self::$formatters) >= 16) {
-            unset(self::$formatters[array_key_first(self::$formatters)]);
-        }
-
-        return self::$formatters[$locale] ??= new NumberFormatter($locale, NumberFormatter::DECIMAL);
     }
 
     // -----------------
