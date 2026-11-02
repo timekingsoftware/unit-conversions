@@ -11,6 +11,8 @@ final class SquareMillimeter extends Area
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'square-millimeter';
+
     protected float|int $factor = 1E-6;
 
     protected string $symbol = 'mm2';

@@ -11,6 +11,8 @@ final class Megajoule extends Energy
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'megajoule';
+
     protected float|int $factor = 1E6;
 
     protected string $symbol = 'MJ';

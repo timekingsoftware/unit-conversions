@@ -20,6 +20,7 @@ use TimeKing\UnitConversions\Length\Yard;
 
 /**
  * @method static Length from(float|int $value, string $unit)
+ * @method static Length parse(string $value, ?string $locale = null)
  * @method static Kilometer fromKilometers(float|int $value)
  * @method static Hectometer fromHectometers(float|int $value)
  * @method static Meter fromMeters(float|int $value)

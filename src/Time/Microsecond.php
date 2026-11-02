@@ -11,6 +11,8 @@ final class Microsecond extends Time
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'microsecond';
+
     protected float|int $factor = 1E-6;
 
     protected string $symbol = 'μs';

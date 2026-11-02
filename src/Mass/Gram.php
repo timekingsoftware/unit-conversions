@@ -11,5 +11,7 @@ final class Gram extends Mass
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'gram';
+
     protected string $symbol = 'g';
 }

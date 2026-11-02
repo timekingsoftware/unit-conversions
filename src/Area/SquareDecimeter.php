@@ -11,6 +11,8 @@ final class SquareDecimeter extends Area
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'square-decimeter';
+
     protected float|int $factor = 1E-2;
 
     protected string $symbol = 'dm2';

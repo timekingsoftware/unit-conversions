@@ -11,6 +11,8 @@ final class CubicMillimeter extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'cubic-millimeter';
+
     protected float|int $factor = 1E-9;
 
     protected string $symbol = 'mm3';

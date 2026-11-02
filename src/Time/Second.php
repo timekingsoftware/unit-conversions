@@ -11,5 +11,7 @@ final class Second extends Time
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'second';
+
     protected string $symbol = 's';
 }

@@ -520,6 +520,15 @@ final class CurrencyTest extends FamilyTestCase
         $this->assertSame('2.3205 XAU', Currency::fromGold(2.32051)->format(locale: 'en'));
     }
 
+    // intl names a currency by its code, so naming one asks the feed for nothing.
+    public function test_formats_an_amount_with_its_currency_name(): void
+    {
+        $this->assertSame('1,234.50 euros', Currency::fromEuro(1234.5)->formatLong(locale: 'en'));
+        $this->assertSame('1.234,50 euro', Currency::fromEuro(1234.5)->formatLong(locale: 'nl'));
+        $this->assertSame('1,235 Japanese yen', Currency::fromJapaneseYen(1234.7)->formatLong(locale: 'en'));
+        $this->assertSame([], FakeExchangeRates::$requests);
+    }
+
     // Per dollar, the feed rounds gold to 0.00023 troy ounces, two digits; per ounce it serves 1589.76.
     public function test_asks_for_a_precious_metal_in_dollars_per_troy_ounce(): void
     {

@@ -11,6 +11,8 @@ final class KilometerPerHour extends Speed
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'kilometer-per-hour';
+
     protected float|int $factor = 1E3 / 3600;
 
     protected string $symbol = 'km/h';

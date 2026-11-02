@@ -11,5 +11,7 @@ final class Hertz extends Frequency
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'hertz';
+
     protected string $symbol = 'Hz';
 }

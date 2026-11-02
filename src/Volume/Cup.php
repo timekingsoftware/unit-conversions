@@ -14,6 +14,8 @@ final class Cup extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'cup';
+
     protected float|int $factor = 2.365882365E-4;
 
     protected string $symbol = 'cup';

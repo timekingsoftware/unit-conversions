@@ -14,6 +14,8 @@ final class BritishThermalUnit extends Energy
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'british-thermal-unit';
+
     protected float|int $factor = 1055.05585262;
 
     protected string $symbol = 'BTU';

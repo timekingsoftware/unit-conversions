@@ -11,6 +11,8 @@ final class Kilohertz extends Frequency
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'kilohertz';
+
     protected float|int $factor = 1E3;
 
     protected string $symbol = 'kHz';

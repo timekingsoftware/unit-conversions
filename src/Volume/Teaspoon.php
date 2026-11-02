@@ -14,6 +14,8 @@ final class Teaspoon extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'teaspoon';
+
     protected float|int $factor = 4.92892159375E-6;
 
     protected string $symbol = 'tsp';

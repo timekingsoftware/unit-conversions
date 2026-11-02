@@ -11,6 +11,8 @@ final class Nanometer extends Length
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'nanometer';
+
     protected float|int $factor = 1E-9;
 
     protected string $symbol = 'nm';

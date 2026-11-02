@@ -11,6 +11,8 @@ final class Knot extends Speed
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'knot';
+
     protected float|int $factor = 1852 / 3600;
 
     protected string $symbol = 'kn';

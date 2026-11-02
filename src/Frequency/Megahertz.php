@@ -11,6 +11,8 @@ final class Megahertz extends Frequency
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'megahertz';
+
     protected float|int $factor = 1E6;
 
     protected string $symbol = 'MHz';

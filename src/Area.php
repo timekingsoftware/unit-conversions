@@ -18,6 +18,7 @@ use TimeKing\UnitConversions\Area\SquareYard;
 
 /**
  * @method static Area from(float|int $value, string $unit)
+ * @method static Area parse(string $value, ?string $locale = null)
  * @method static SquareKilometer fromSquareKilometers(float|int $value)
  * @method static Hectare fromHectares(float|int $value)
  * @method static SquareMeter fromSquareMeters(float|int $value)

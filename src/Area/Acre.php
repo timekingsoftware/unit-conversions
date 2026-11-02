@@ -14,6 +14,8 @@ final class Acre extends Area
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'acre';
+
     protected float|int $factor = 4046.8564224;
 
     protected string $symbol = 'ac';

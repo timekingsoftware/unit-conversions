@@ -19,6 +19,7 @@ use TimeKing\UnitConversions\Mass\Tonne;
 
 /**
  * @method static Mass from(float|int $value, string $unit)
+ * @method static Mass parse(string $value, ?string $locale = null)
  * @method static Tonne fromTonnes(float|int $value)
  * @method static Kilogram fromKilograms(float|int $value)
  * @method static Gram fromGrams(float|int $value)

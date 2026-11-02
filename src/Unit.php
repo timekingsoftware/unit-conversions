@@ -8,6 +8,7 @@ use BadMethodCallException;
 use Illuminate\Support\Number;
 use JsonSerializable;
 use Locale;
+use MessageFormatter;
 use NumberFormatter;
 use ReflectionClass;
 use Stringable;
@@ -30,6 +31,13 @@ abstract class Unit implements JsonSerializable, Stringable
      */
     protected const array IDENTIFIERS = [];
 
+    /**
+     * The unit's CLDR identifier, such as `kilometer`, which `formatLong()` has intl name it by.
+     * Empty for a unit CLDR has no name for. A constant rather than a property, so a unit costs no
+     * more memory for it.
+     */
+    protected const string CLDR_UNIT = '';
+
     public readonly float $value;
 
     /**
@@ -48,6 +56,14 @@ abstract class Unit implements JsonSerializable, Stringable
      * @var array<string, NumberFormatter>
      */
     private static array $formatters = [];
+
+    /**
+     * Reused per locale and pattern for `formatLong()`, and kept to 16 like `$formatters`. Null where
+     * intl could not create one, for a unit it has no name for.
+     *
+     * @var array<string, MessageFormatter|null>
+     */
+    private static array $messageFormatters = [];
 
     /**
      * The family of each unit class asked about, so the class hierarchy is walked once per class.
@@ -157,9 +173,36 @@ abstract class Unit implements JsonSerializable, Stringable
     }
 
     /**
+     * Reads a number followed by a unit, such as `'1.5 km'`, `'20°C'` or, in Dutch, `'1.234,5 km'`,
+     * so what `format()` writes reads back. Called on a family or on a concrete unit, it returns
+     * what `from()` would.
+     *
+     * @param  string  $value  The number as the locale writes it, then any identifier `from()` takes.
+     * @param  string|null  $locale  The locale the number is written for, or null for the default locale.
+     *
+     * @throws IncompatibleUnitException If the unit belongs to another family.
+     * @throws InvalidUnitException If the value is not a number followed by a unit of this family.
+     */
+    public static function parse(string $value, ?string $locale = null): Unit
+    {
+        $value = static::squish($value);
+        $offset = 0;
+        $number = self::formatter($locale)->parse($value, NumberFormatter::TYPE_DOUBLE, $offset);
+
+        if ($number === false || $offset === strlen($value)) {
+            throw new InvalidUnitException("Cannot read '$value' as a number followed by a unit.");
+        }
+
+        return static::from($number, substr($value, $offset));
+    }
+
+    /**
      * `from()` for a unit class that is already resolved.
      *
-     * @param  class-string<Unit>  $unit
+     * @template T of Unit
+     *
+     * @param  class-string<T>  $unit
+     * @return T|static
      *
      * @throws IncompatibleUnitException If the unit belongs to another family.
      */
@@ -380,6 +423,7 @@ abstract class Unit implements JsonSerializable, Stringable
      */
     public function format(bool $symbol = true, ?int $precision = null, ?string $locale = null): string
     {
+        // `formatter()` written out, since the call alone would cost `format()` some 2%.
         $locale ??= class_exists(Number::class) ? Number::defaultLocale() : Locale::getDefault();
 
         if (isset(self::$formatters[$locale]) === false && count(self::$formatters) >= 16) {
@@ -394,6 +438,60 @@ abstract class Unit implements JsonSerializable, Stringable
         $number = (string) $formatter->format($this->roundedValue($precision));
 
         return $symbol ? rtrim($number.' '.$this->symbol) : $number;
+    }
+
+    /**
+     * Formats the value with the unit's name, in the locale's language and plural as CLDR has them:
+     * "1.50 kilometers", or "1,50 kilometer" in Dutch. A unit CLDR has no name for gets its symbol,
+     * as `format()` writes it.
+     *
+     * @param  int|null  $precision  The number of decimal places to format the value to.
+     * @param  string|null  $locale  The locale to use for number formatting, or null for the default locale.
+     */
+    public function formatLong(?int $precision = null, ?string $locale = null): string
+    {
+        $locale ??= class_exists(Number::class) ? Number::defaultLocale() : Locale::getDefault();
+        $precision ??= $this->precision;
+        $digits = $precision > 0 ? '.'.str_repeat('0', $precision) : 'precision-integer';
+        $pattern = '{0, number, ::'.$this->skeleton()." unit-width-full-name $digits}";
+        $key = $locale.$pattern;
+
+        if (array_key_exists($key, self::$messageFormatters) === false && count(self::$messageFormatters) >= 16) {
+            unset(self::$messageFormatters[array_key_first(self::$messageFormatters)]);
+        }
+
+        // A unit without a name gives a skeleton intl rejects, and so does one an older intl cannot name.
+        $formatter = array_key_exists($key, self::$messageFormatters)
+            ? self::$messageFormatters[$key]
+            : self::$messageFormatters[$key] = MessageFormatter::create($locale, $pattern);
+
+        // Rounded by `round()`, as `format()` is.
+        $long = $formatter?->format([$this->roundedValue($precision)]);
+
+        return is_string($long) ? $long : $this->format(precision: $precision, locale: $locale);
+    }
+
+    /**
+     * The ICU number skeleton stem that names the unit, for `formatLong()`.
+     */
+    protected function skeleton(): string
+    {
+        return 'unit/'.static::CLDR_UNIT;
+    }
+
+    /**
+     * The decimal formatter for the locale given, or else for the ambient one: whatever
+     * `Illuminate\Support\Number` is set to when that class is available, and intl's default otherwise.
+     */
+    private static function formatter(?string $locale): NumberFormatter
+    {
+        $locale ??= class_exists(Number::class) ? Number::defaultLocale() : Locale::getDefault();
+
+        if (isset(self::$formatters[$locale]) === false && count(self::$formatters) >= 16) {
+            unset(self::$formatters[array_key_first(self::$formatters)]);
+        }
+
+        return self::$formatters[$locale] ??= new NumberFormatter($locale, NumberFormatter::DECIMAL);
     }
 
     // -----------------

@@ -14,6 +14,8 @@ final class InchOfMercury extends Pressure
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'inch-ofhg';
+
     protected float|int $factor = 3386.388640341;
 
     protected string $symbol = 'inHg';

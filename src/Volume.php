@@ -36,6 +36,7 @@ use TimeKing\UnitConversions\Volume\Teaspoon;
  * no imperial definition and are US customary.
  *
  * @method static Volume from(float|int $value, string $unit)
+ * @method static Volume parse(string $value, ?string $locale = null)
  * @method static CubicMeter fromCubicMeters(float|int $value)
  * @method static CubicDecimeter fromCubicDecimeters(float|int $value)
  * @method static CubicCentimeter fromCubicCentimeters(float|int $value)

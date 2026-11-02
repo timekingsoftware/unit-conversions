@@ -14,6 +14,8 @@ final class Millibar extends Pressure
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'millibar';
+
     protected float|int $factor = 100;
 
     protected string $symbol = 'mbar';

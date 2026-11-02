@@ -17,6 +17,7 @@ use TimeKing\UnitConversions\Pressure\PoundPerSquareInch;
 
 /**
  * @method static Pressure from(float|int $value, string $unit)
+ * @method static Pressure parse(string $value, ?string $locale = null)
  * @method static Megapascal fromMegapascals(float|int $value)
  * @method static Kilopascal fromKilopascals(float|int $value)
  * @method static Hectopascal fromHectopascals(float|int $value)

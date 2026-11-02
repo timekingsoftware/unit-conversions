@@ -60,6 +60,7 @@ use TypeError;
  * else about the family differs from the physical ones.
  *
  * @method static Currency from(float|int $value, string $unit)
+ * @method static Currency parse(string $value, ?string $locale = null)
  * @method static UnitedStatesDollar fromUnitedStatesDollar(float|int $value)
  * @method static UnitedStatesDollar fromUnitedStatesDollars(float|int $value)
  * @method static AustralianDollar fromAustralianDollar(float|int $value)
@@ -501,6 +502,14 @@ abstract class Currency extends Unit
     }
 
     // -----------------
+
+    /**
+     * intl names a currency by its ISO code, which is also its symbol: "100.00 euros".
+     */
+    protected function skeleton(): string
+    {
+        return "currency/$this->symbol";
+    }
 
     protected function toBaseValue(float|int $value): float|int
     {

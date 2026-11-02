@@ -14,6 +14,8 @@ final class MilesPerGallonImperial extends FuelEconomy
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'mile-per-gallon-imperial';
+
     protected float|int $factor = 1.609344 / 4.54609;
 
     protected string $symbol = 'mpg (imp)';

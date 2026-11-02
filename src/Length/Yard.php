@@ -11,6 +11,8 @@ final class Yard extends Length
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'yard';
+
     protected float|int $factor = 0.9144;
 
     protected string $symbol = 'yd';

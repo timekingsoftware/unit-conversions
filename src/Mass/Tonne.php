@@ -11,6 +11,8 @@ final class Tonne extends Mass
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'tonne';
+
     protected float|int $factor = 1E6;
 
     protected string $symbol = 't';

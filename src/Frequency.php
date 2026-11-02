@@ -12,6 +12,7 @@ use TimeKing\UnitConversions\Frequency\RevolutionPerMinute;
 
 /**
  * @method static Frequency from(float|int $value, string $unit)
+ * @method static Frequency parse(string $value, ?string $locale = null)
  * @method static Gigahertz fromGigahertz(float|int $value)
  * @method static Megahertz fromMegahertz(float|int $value)
  * @method static Kilohertz fromKilohertz(float|int $value)

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace TimeKing\UnitConversions\Tests;
 
+use DateInterval;
+use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
+use TimeKing\UnitConversions\Exceptions\InvalidUnitException;
 use TimeKing\UnitConversions\Time;
 use TimeKing\UnitConversions\Time\Day;
 use TimeKing\UnitConversions\Time\Hour;
@@ -54,5 +58,75 @@ final class TimeTest extends FamilyTestCase
             'millisecond' => ['ms', Millisecond::class, 1, 0.001],
             'microsecond' => ["\u{03BC}s", Microsecond::class, 1, 1E-6],
         ];
+    }
+
+    /**
+     * @return array<string, array{DateInterval}>
+     */
+    public static function intervalsWithoutAFixedLength(): array
+    {
+        return [
+            'months' => [new DateInterval('P1M')],
+            'years' => [new DateInterval('P1Y')],
+            // Even one that reads like a fixed length: such an interval keeps only its text.
+            'made from a string' => [DateInterval::createFromDateString('1 day')],
+        ];
+    }
+
+    // -----------------
+
+    public function test_reads_the_length_of_a_date_interval(): void
+    {
+        $interval = new DateInterval('P1DT2H30M15S');
+        $interval->f = 0.5;
+
+        $this->assertEquals(new Second(95415.5), Time::fromDateInterval($interval));
+    }
+
+    public function test_converts_a_date_interval_into_the_unit_it_is_called_on(): void
+    {
+        $this->assertEquals(new Hour(1.5), Hour::fromDateInterval(new DateInterval('PT90M')));
+    }
+
+    // diff() counts months too, but also the days they make up, so the interval has a length after all.
+    public function test_counts_the_days_of_an_interval_diff_returns(): void
+    {
+        $january = new DateTimeImmutable('2026-01-01');
+        $march = new DateTimeImmutable('2026-03-01 12:00');
+
+        $this->assertEquals(new Day(59.5), Day::fromDateInterval($january->diff($march)));
+        $this->assertEquals(new Day(-59.5), Day::fromDateInterval($march->diff($january)));
+    }
+
+    #[DataProvider('intervalsWithoutAFixedLength')]
+    public function test_rejects_an_interval_without_a_fixed_length(DateInterval $interval): void
+    {
+        $this->expectException(InvalidUnitException::class);
+
+        Time::fromDateInterval($interval);
+    }
+
+    public function test_turns_into_a_date_interval_of_days_hours_minutes_and_seconds(): void
+    {
+        $this->assertSame('+ 1 12 30 15 500000', Time::fromSeconds(131415.5)->toDateInterval()->format('%R %d %h %i %s %F'));
+        $this->assertSame('+ 14 0 0 0 000000', Time::fromWeeks(2)->toDateInterval()->format('%R %d %h %i %s %F'));
+        $this->assertSame('- 1 12 0 0 000000', Time::fromDays(-1.5)->toDateInterval()->format('%R %d %h %i %s %F'));
+    }
+
+    // 0.3 hours comes out of the conversion as 1079.9999999999998 seconds, which is 18 minutes.
+    public function test_rounds_the_interval_to_the_microsecond_it_can_hold(): void
+    {
+        $this->assertSame('0 18 0 000000', Time::fromHours(0.3)->toDateInterval()->format('%h %i %s %F'));
+    }
+
+    public function test_moves_a_date_by_its_interval(): void
+    {
+        $this->assertSame('2026-01-02 12:00', new DateTimeImmutable('2026-01-01')->add(Time::fromHours(36)->toDateInterval())->format('Y-m-d H:i'));
+        $this->assertSame('2025-12-31 12:00', new DateTimeImmutable('2026-01-01')->add(Time::fromHours(-12)->toDateInterval())->format('Y-m-d H:i'));
+    }
+
+    public function test_reads_back_its_own_date_interval(): void
+    {
+        $this->assertEquals(new Second(130500.25), Time::fromDateInterval(Time::fromSeconds(130500.25)->toDateInterval()));
     }
 }

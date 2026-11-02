@@ -8,7 +8,10 @@ use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use TimeKing\UnitConversions\Mass\LongTon;
+use TimeKing\UnitConversions\Power\HorsepowerMetric;
 use TimeKing\UnitConversions\Unit;
+use TimeKing\UnitConversions\Volume\Pint;
 use UnexpectedValueException;
 
 /**
@@ -18,6 +21,11 @@ use UnexpectedValueException;
  */
 final class MagicMethodTest extends TestCase
 {
+    /**
+     * The units CLDR has no name for, which `formatLong()` writes with their symbol instead.
+     */
+    private const array UNNAMED = [LongTon::class, HorsepowerMetric::class, Pint::class];
+
     /**
      * Every family, discovered from the filesystem so a new one is covered without being registered here.
      *
@@ -113,6 +121,27 @@ final class MagicMethodTest extends TestCase
         }
 
         $this->assertEquals($expected, $family::units());
+    }
+
+    /**
+     * A `CLDR_UNIT` that is misspelled, or missing from a new unit, leaves `formatLong()` writing
+     * the symbol as if CLDR had no name for the unit.
+     *
+     * @param  class-string<Unit>  $family
+     */
+    #[DataProvider('families')]
+    public function test_names_every_unit_cldr_has_a_name_for(string $family): void
+    {
+        foreach (self::unitsOf($family) as $unit) {
+            $long = new $unit(2)->formatLong(locale: 'en');
+            $symbol = new $unit(2)->format(locale: 'en');
+
+            if (in_array($unit, self::UNNAMED, true)) {
+                $this->assertSame($symbol, $long, "$unit has a name in CLDR after all, so it belongs off the unnamed list.");
+            } else {
+                $this->assertNotSame($symbol, $long, "$unit has no name intl knows: check its CLDR_UNIT.");
+            }
+        }
     }
 
     /**

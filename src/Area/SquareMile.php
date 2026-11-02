@@ -14,6 +14,8 @@ final class SquareMile extends Area
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'square-mile';
+
     protected float|int $factor = 2589988.110336;
 
     protected string $symbol = 'mi2';

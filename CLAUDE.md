@@ -49,7 +49,9 @@ Unit (abstract)  →  Length (abstract family)  →  Meter (final unit)
 Inserting an intermediate abstract class between a family and its units breaks family resolution — and
 with it compatibility checks and `to()`. Unit classes are `final` and hold no state beyond the
 inherited `readonly float $value`; their behavior is entirely protected property defaults (`$factor`,
-`$symbol`, `$precision`) plus a conversion trait.
+`$symbol`, `$precision`) plus a conversion trait, and a `CLDR_UNIT` constant that `formatLong()` names
+the unit by. That one is a constant, not a property, because a property costs every instance memory.
+`Currency` overrides `skeleton()` to name a currency by its code instead, so its units declare none.
 
 Conversion always routes through the family's base unit. `to()` resolves its argument with
 `resolveUnitClass()` and hands the class to `convertTo()`, which reads `toBaseValue()` and passes it to
@@ -65,9 +67,10 @@ returns the declared spelling of a class name, so neither cache can grow without
 long-running worker. Do not add a cache keyed by identifier strings: those come from user input, so
 every variation in case or whitespace would become a new entry. `$identifiers` holds each family's
 `IDENTIFIERS` turned around, so `classFromIdentifier()` is a key lookup; it is keyed by class and
-holds only registered identifiers, never what was looked up. `format()`'s `$formatters` is the one
-cache keyed by something an app may take from a request, its locale, so it keeps only the 16 most
-recent.
+holds only registered identifiers, never what was looked up. `$formatters` (shared by `format()` and
+`parse()`) and `formatLong()`'s `$messageFormatters` are the caches keyed by something an app may take
+from a request, its locale, so each keeps only the 16 most recent. `format()` writes out what
+`formatter()` does instead of calling it, because the call alone costs it about 2%.
 
 Two conversion traits in `src/Concerns/`: `BaseUnit` (identity, for the base unit itself) and
 `SymmetricalUnit` (single `$factor` = base units per one of this unit). Anything non-linear —
@@ -171,7 +174,8 @@ docblock against `classFromIdentifier()`, so drift between the two fails the sui
 three-level hierarchy: each family abstract and directly under `Unit`, each unit final and directly
 under its family. It also requires every unit's JSON to read back as that unit through `from()`, which
 means no two units in a family can share a symbol, and `units()` to list every unit class in the
-family's directory. `tests/UnitsDocumentationTest.php` holds `docs/units.md` to `src/` the same way,
+family's directory, and every unit to have a name intl knows through its `CLDR_UNIT`, except the ones
+in its `UNNAMED` list. `tests/UnitsDocumentationTest.php` holds `docs/units.md` to `src/` the same way,
 unit order included. It reads `IDENTIFIERS` and `units()` at runtime, and regex-reads only the
 `@method` docblock.
 

@@ -11,6 +11,8 @@ final class Kilogram extends Mass
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'kilogram';
+
     protected float|int $factor = 1E3;
 
     protected string $symbol = 'kg';

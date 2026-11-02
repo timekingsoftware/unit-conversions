@@ -11,6 +11,8 @@ final class KilowattHour extends Energy
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'kilowatt-hour';
+
     protected float|int $factor = 3.6E6;
 
     protected string $symbol = 'kWh';

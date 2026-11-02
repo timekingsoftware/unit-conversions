@@ -11,6 +11,8 @@ final class Kilometer extends Length
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'kilometer';
+
     protected float|int $factor = 1E3;
 
     protected string $symbol = 'km';

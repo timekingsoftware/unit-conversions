@@ -11,6 +11,8 @@ final class Milligram extends Mass
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'milligram';
+
     protected float|int $factor = 1E-3;
 
     protected string $symbol = 'mg';

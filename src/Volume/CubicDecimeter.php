@@ -11,6 +11,8 @@ final class CubicDecimeter extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'cubic-decimeter';
+
     protected float|int $factor = 1E-3;
 
     protected string $symbol = 'dm3';

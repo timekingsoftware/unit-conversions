@@ -16,6 +16,7 @@ use TimeKing\UnitConversions\Energy\WattHour;
 
 /**
  * @method static Energy from(float|int $value, string $unit)
+ * @method static Energy parse(string $value, ?string $locale = null)
  * @method static Megajoule fromMegajoules(float|int $value)
  * @method static Kilojoule fromKilojoules(float|int $value)
  * @method static Joule fromJoules(float|int $value)

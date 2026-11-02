@@ -12,6 +12,7 @@ use TimeKing\UnitConversions\Speed\MilePerHour;
 
 /**
  * @method static Speed from(float|int $value, string $unit)
+ * @method static Speed parse(string $value, ?string $locale = null)
  * @method static MeterPerSecond fromMetersPerSecond(float|int $value)
  * @method static KilometerPerHour fromKilometersPerHour(float|int $value)
  * @method static FootPerSecond fromFeetPerSecond(float|int $value)

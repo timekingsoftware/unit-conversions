@@ -28,9 +28,9 @@ Three constraints are load-bearing. Break one and the failure is confusing rathe
    family", which breaks compatibility checks and `to()`. `tests/MagicMethodTest.php` fails the suite
    if you try it — but the failure is only obvious because that test spells it out.
 2. **Units are `final` and hold no state** beyond the inherited `readonly float $value`. Behavior is
-   protected property defaults (`$factor`, `$symbol`, `$precision`) plus one conversion trait. If you
-   feel the need for a constructor or a new property, you are solving the wrong problem — `__construct`
-   is `final` on purpose.
+   protected property defaults (`$factor`, `$symbol`, `$precision`), the `CLDR_UNIT` constant, and one
+   conversion trait. If you feel the need for a constructor or a new property, you are solving the
+   wrong problem — `__construct` is `final` on purpose.
 3. **Conversion always routes through the base unit.** `to()` takes the value in the base unit
    (`toBaseValue()`), then hands it to `$target::fromBase()`. Apart from returning a unit unchanged when
    it is converted into its own unit, there is no unit-to-unit shortcut, and adding one would double
@@ -61,6 +61,8 @@ final class Fathom extends Length
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'fathom';
+
     protected float|int $factor = 1.8288;
 
     protected string $symbol = 'ftm';
@@ -77,6 +79,14 @@ final class Fathom extends Length
   and US customary systems, anything with a "conventional" or "international table" definition, anything
   a reader might reasonably expect to mean something else. Say what it *is* and what it *is not*:
   `Gallon`, `Calorie` and `MillimeterOfMercury` are the examples to copy.
+- **`CLDR_UNIT` is how `formatLong()` gets the unit's name** in every language: the unit's
+  [CLDR identifier](https://www.unicode.org/reports/tr35/tr35-general.html#Unit_Identifiers), in the
+  singular, such as `nautical-mile`, `square-meter` or `liter-per-100-kilometer`. Mind the system: CLDR's
+  plain `gallon` is the US one, so `Gallon` is `gallon-imperial` and `GallonUs` is `gallon`. Leave the
+  constant out only when CLDR has no name for the unit, and add the class to `UNNAMED` in
+  `tests/MagicMethodTest.php`, which fails for a unit intl cannot name unless it is listed there.
+  `LongTon`, `HorsepowerMetric` and `Pint` are the ones so far. A currency needs none: intl names it by
+  its ISO code.
 - **`$precision` defaults to 2.** Set `0` where a fractional value is meaningless in practice (`Pascal`,
   `Milliliter`, `Micrometer`). Match the unit's siblings rather than inventing a new convention.
 - **Non-linear scales do not use a trait.** If the conversion has an offset or is a reciprocal,
@@ -212,6 +222,8 @@ The base unit uses `Concerns\BaseUnit` and has no `$factor`:
 final class Radian extends Angle
 {
     use BaseUnit;
+
+    protected const string CLDR_UNIT = 'radian';
 
     protected string $symbol = 'rad';
 }
@@ -388,6 +400,8 @@ And the checklist:
 - [ ] `$factor` is base-units-per-one-of-this-unit, exact where the definition allows, written as the
       expression it comes from.
 - [ ] Class docblock states the definition if the name is ambiguous in any system.
+- [ ] `CLDR_UNIT` set to the unit's CLDR identifier for the right system, or the class listed in
+      `UNNAMED` in `tests/MagicMethodTest.php` when CLDR has no name for it.
 - [ ] Identifiers registered lowercase, symbol plus plural long form, no lowercased collision with a
       sibling.
 - [ ] Long identifier matches the snake-case of the magic method exactly, verified by actually calling

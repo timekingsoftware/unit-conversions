@@ -14,6 +14,8 @@ final class Horsepower extends Power
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'horsepower';
+
     protected float|int $factor = 745.6998715822702;
 
     protected string $symbol = 'hp';

@@ -10,6 +10,7 @@ use TimeKing\UnitConversions\Temperature\Kelvin;
 
 /**
  * @method static Temperature from(float|int $value, string $unit)
+ * @method static Temperature parse(string $value, ?string $locale = null)
  * @method static Kelvin fromKelvin(float|int $value)
  * @method static Fahrenheit fromFahrenheit(float|int $value)
  * @method static Celsius fromCelsius(float|int $value)

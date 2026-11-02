@@ -14,6 +14,8 @@ final class Calorie extends Energy
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'calorie';
+
     protected float|int $factor = 4.184;
 
     protected string $symbol = 'cal';
