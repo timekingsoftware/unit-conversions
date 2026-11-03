@@ -11,6 +11,8 @@ final class Hectare extends Area
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'hectare';
+
     protected float|int $factor = 1E4;
 
     protected string $symbol = 'ha';

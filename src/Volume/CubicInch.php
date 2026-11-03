@@ -11,6 +11,8 @@ final class CubicInch extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'cubic-inch';
+
     protected float|int $factor = 1.6387064E-5;
 
     protected string $symbol = 'in3';

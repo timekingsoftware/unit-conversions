@@ -192,7 +192,35 @@ Two families behave in ways worth knowing:
 - `FuelEconomy` compares economy, so using less fuel is greater: 5 l/100km is greater than 6 l/100km,
   and equal to 20 km/l. 0 l/100km is infinite economy, greater than any other and equal only to itself.
 
-Comparing two currencies converts them, so it needs their rates like any conversion.
+Comparing two currencies converts them, so it needs their rates like any conversion. Amounts in the
+same currency compare, and divide, without one.
+
+## Time and DateInterval
+
+`Time` converts to and from PHP's own `DateInterval`, so a length of time can come out of `diff()` and
+go into `DateTime::add()`:
+
+```php
+use TimeKing\UnitConversions\Time;
+use TimeKing\UnitConversions\Time\Day;
+
+$interval = new DateTimeImmutable('2026-01-01')->diff(new DateTimeImmutable('2026-03-01 12:00'));
+
+Time::fromDateInterval($interval);   // Second(5140800.0)
+Day::fromDateInterval($interval);    // Day(59.5), converted as from() converts on a unit
+
+$date->add(Time::fromMinutes(90)->toDateInterval());
+```
+
+`toDateInterval()` fills in days, hours, minutes, seconds and microseconds, and a negative value gives
+an inverted interval. A day counts as 86,400 seconds, as `Day` does, so a `diff()` across a change to or
+from daylight saving time still counts its calendar day as 24 hours. A value that is not finite, or
+longer than about 292,000 years, has more microseconds than an int holds and throws
+`InvalidUnitException`.
+
+A month or a year has no fixed length, so `fromDateInterval()` refuses an interval that counts them,
+unless it came from `diff()`, which counts its days as well. It also refuses one made by
+`DateInterval::createFromDateString()`, which keeps only its text. Both throw `InvalidUnitException`.
 
 ## Formatting
 
@@ -210,6 +238,22 @@ Temperature::fromCelsius(21.456)->format(locale: 'en');                 // "21.5
 
 (string) Length::fromKilometers(7.25);   // "7.25" — raw value, no formatting, no symbol
 ```
+
+`formatLong()` writes the unit's name instead of its symbol, in the locale's language and in the plural
+the number takes, from the Unicode CLDR data that intl carries. It takes `precision:` and `locale:` as
+`format()` does, and rounds the same way:
+
+```php
+Length::fromKilometers(1.5)->formatLong(locale: 'en');               // "1.50 kilometers"
+Length::fromKilometers(1.5)->formatLong(locale: 'nl');               // "1,50 kilometer"
+Length::fromKilometers(1)->formatLong(precision: 0, locale: 'en');   // "1 kilometer"
+Temperature::fromCelsius(21.456)->formatLong(locale: 'de');          // "21,5 Grad Celsius"
+Currency::fromEuro(1234.5)->formatLong(locale: 'en');                // "1,234.50 euros"
+```
+
+CLDR counts decimals in the plural, so `1.00` is "kilometers" in English. Three units have no name in
+CLDR and keep their symbol: `LongTon`, `HorsepowerMetric` and the imperial `Pint`. The names come from
+the ICU version PHP's intl is built against, so an older one may word a few of them differently.
 
 ## JSON and Eloquent
 
@@ -356,7 +400,7 @@ Currency::resolveRatesUsing(function (string $code, string $date, Closure $fetch
 
 The callback is asked once per currency and day in a process, which then holds the rate as before.
 A numeric string is fine, as some caches hand a number back that way, but anything that is not a
-number above zero throws `ExchangeRateException`. So does a fetch that fails, which leaves the cache
+finite number above zero throws `ExchangeRateException`. So does a fetch that fails, which leaves the cache
 empty, and the process remembers the failure as it would without a callback.
 
 `flushState()` leaves the callback in place, so an Octane worker keeps it from one request to the next,
@@ -415,6 +459,8 @@ protected function tearDown(): void
 | Situation | Exception |
 | --- | --- |
 | Unknown identifier, e.g. `Length::from(1, 'parsec')` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
+| A `DateInterval` without a fixed length, e.g. `Time::fromDateInterval(new DateInterval('P1M'))` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
+| A `Time` a `DateInterval` cannot hold, e.g. `Time::fromSeconds(INF)->toDateInterval()` | `TimeKing\UnitConversions\Exceptions\InvalidUnitException` |
 | Unit from another family, e.g. `Area::fromSquareMeters(1)->to(Meter::class)` | `TimeKing\UnitConversions\Exceptions\IncompatibleUnitException` |
 | Unsupported magic method, e.g. `Length::fromMeters(1)->toParsecs()` | `BadMethodCallException` |
 | No exchange rate for a currency and day, e.g. `Currency::withDate('1998-01-05', fn () => Currency::fromEuro(1)->toUnitedStatesDollar())`, a failed request, or no usable rate from `resolveRatesUsing()` | `TimeKing\UnitConversions\Exceptions\ExchangeRateException` |
@@ -461,8 +507,8 @@ automatically. Just run `php artisan boost:install` to install it.
 
 ## Adding a unit
 
-A unit is a final class in the family's namespace using `Concerns\SymmetricalUnit` with a `$factor` and
-a `$symbol`, registered in the family's `IDENTIFIERS` and `@method` docblock, covered by
+A unit is a final class in the family's namespace using `Concerns\SymmetricalUnit` with a `$factor`, a
+`$symbol` and a `CLDR_UNIT`, registered in the family's `IDENTIFIERS` and `@method` docblock, covered by
 a row in the family's `identifiers()` and `conversions()` providers, and listed in `docs/units.md`.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the full procedure for both a new unit and a new family — the

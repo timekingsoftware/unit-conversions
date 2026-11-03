@@ -11,6 +11,8 @@ final class Decimeter extends Length
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'decimeter';
+
     protected float|int $factor = 1E-1;
 
     protected string $symbol = 'dm';

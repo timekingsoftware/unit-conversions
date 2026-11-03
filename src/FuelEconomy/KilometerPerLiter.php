@@ -11,5 +11,7 @@ final class KilometerPerLiter extends FuelEconomy
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'kilometer-per-liter';
+
     protected string $symbol = 'km/l';
 }

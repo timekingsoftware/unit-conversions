@@ -11,5 +11,7 @@ final class CubicMeter extends Volume
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'cubic-meter';
+
     protected string $symbol = 'm3';
 }

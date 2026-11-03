@@ -14,6 +14,8 @@ final class FluidOunceUs extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'fluid-ounce';
+
     protected float|int $factor = 2.95735295625E-5;
 
     protected string $symbol = 'US fl oz';

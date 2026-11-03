@@ -8,6 +8,8 @@ use TimeKing\UnitConversions\Temperature;
 
 final class Fahrenheit extends Temperature
 {
+    protected const string CLDR_UNIT = 'fahrenheit';
+
     protected string $symbol = '°F';
 
     // -----------------

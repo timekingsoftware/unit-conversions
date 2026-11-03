@@ -11,6 +11,8 @@ final class Centiliter extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'centiliter';
+
     protected float|int $factor = 1E-5;
 
     protected string $symbol = 'cl';

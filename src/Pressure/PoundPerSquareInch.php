@@ -14,6 +14,8 @@ final class PoundPerSquareInch extends Pressure
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'pound-force-per-square-inch';
+
     protected float|int $factor = 6894.757293168361;
 
     protected string $symbol = 'psi';

@@ -11,6 +11,8 @@ final class SquareFoot extends Area
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'square-foot';
+
     protected float|int $factor = 0.09290304;
 
     protected string $symbol = 'ft2';

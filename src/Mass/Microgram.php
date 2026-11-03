@@ -11,6 +11,8 @@ final class Microgram extends Mass
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'microgram';
+
     protected float|int $factor = 1E-6;
 
     protected string $symbol = 'μg';

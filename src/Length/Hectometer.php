@@ -11,6 +11,8 @@ final class Hectometer extends Length
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'hectometer';
+
     protected float|int $factor = 1E2;
 
     protected string $symbol = 'hm';

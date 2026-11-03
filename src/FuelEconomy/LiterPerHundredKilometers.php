@@ -11,6 +11,8 @@ use TimeKing\UnitConversions\FuelEconomy;
  */
 final class LiterPerHundredKilometers extends FuelEconomy
 {
+    protected const string CLDR_UNIT = 'liter-per-100-kilometer';
+
     protected string $symbol = 'l/100km';
 
     // -----------------

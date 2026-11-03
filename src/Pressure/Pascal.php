@@ -11,6 +11,8 @@ final class Pascal extends Pressure
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'pascal';
+
     protected string $symbol = 'Pa';
 
     protected int $precision = 0;

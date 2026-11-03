@@ -14,6 +14,8 @@ final class Atmosphere extends Pressure
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'atmosphere';
+
     protected float|int $factor = 101325;
 
     protected string $symbol = 'atm';

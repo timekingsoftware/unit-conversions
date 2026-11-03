@@ -11,5 +11,7 @@ final class SquareMeter extends Area
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'square-meter';
+
     protected string $symbol = 'm2';
 }

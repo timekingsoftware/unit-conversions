@@ -11,6 +11,8 @@ final class Hectoliter extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'hectoliter';
+
     protected float|int $factor = 0.1;
 
     protected string $symbol = 'hl';

@@ -269,7 +269,7 @@ Base unit: `Second`
 | `Week` | `fromWeeks()` | `w`, `weeks` | `w` |
 | `Day` | `fromDays()` | `d`, `days` | `d` |
 | `Hour` | `fromHours()` | `h`, `hours` | `h` |
-| `Minute` | `fromMinutes()` | `m`, `minutes` | `m` |
+| `Minute` | `fromMinutes()` | `min`, `m`, `minutes` | `min` |
 | `Second` | `fromSeconds()` | `s`, `seconds` | `s` |
 | `Millisecond` | `fromMilliseconds()` | `ms`, `milliseconds` | `ms` |
 | `Microsecond` | `fromMicroseconds()` | `µs`, `μs`, `microseconds` | `μs` |

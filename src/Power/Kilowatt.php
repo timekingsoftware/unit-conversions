@@ -11,6 +11,8 @@ final class Kilowatt extends Power
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'kilowatt';
+
     protected float|int $factor = 1E3;
 
     protected string $symbol = 'kW';

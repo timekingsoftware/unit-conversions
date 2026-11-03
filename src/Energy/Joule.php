@@ -11,5 +11,7 @@ final class Joule extends Energy
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'joule';
+
     protected string $symbol = 'J';
 }

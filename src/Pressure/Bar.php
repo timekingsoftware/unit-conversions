@@ -11,6 +11,8 @@ final class Bar extends Pressure
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'bar';
+
     protected float|int $factor = 1E5;
 
     protected string $symbol = 'bar';

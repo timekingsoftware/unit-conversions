@@ -14,6 +14,8 @@ final class QuartUs extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'quart';
+
     protected float|int $factor = 9.46352946E-4;
 
     protected string $symbol = 'US qt';

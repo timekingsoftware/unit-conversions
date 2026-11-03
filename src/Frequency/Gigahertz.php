@@ -11,6 +11,8 @@ final class Gigahertz extends Frequency
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'gigahertz';
+
     protected float|int $factor = 1E9;
 
     protected string $symbol = 'GHz';

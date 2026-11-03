@@ -11,5 +11,7 @@ final class Watt extends Power
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'watt';
+
     protected string $symbol = 'W';
 }

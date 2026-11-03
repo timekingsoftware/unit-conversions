@@ -11,7 +11,9 @@ final class Minute extends Time
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'minute';
+
     protected float|int $factor = 60;
 
-    protected string $symbol = 'm';
+    protected string $symbol = 'min';
 }

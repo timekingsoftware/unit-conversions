@@ -8,6 +8,8 @@ use TimeKing\UnitConversions\Temperature;
 
 final class Celsius extends Temperature
 {
+    protected const string CLDR_UNIT = 'celsius';
+
     protected string $symbol = '°C';
 
     // -----------------

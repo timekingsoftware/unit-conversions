@@ -11,6 +11,8 @@ final class MilePerHour extends Speed
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'mile-per-hour';
+
     protected float|int $factor = 1609.344 / 3600;
 
     protected string $symbol = 'mph';

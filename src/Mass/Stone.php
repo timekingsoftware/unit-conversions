@@ -11,6 +11,8 @@ final class Stone extends Mass
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'stone';
+
     protected float|int $factor = 6350.29318;
 
     protected string $symbol = 'st';

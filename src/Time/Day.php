@@ -11,6 +11,8 @@ final class Day extends Time
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'day';
+
     protected float|int $factor = 86400;
 
     protected string $symbol = 'd';

@@ -93,6 +93,13 @@ numbers, and even the same quantity picks up float rounding in a conversion.
 the arguments unchanged. Values within a relative 1e-9 of each other are equal. Unlike `add()`,
 temperatures compare as readings (0 °C is greater than 0 °F). `FuelEconomy` compares economy, so
 5 l/100km is *greater* than 6 l/100km, and 0 l/100km (infinite economy) is greater than any other.
+Comparing two currencies needs their rates; amounts in the same currency compare and divide without one.
+
+**`Time` converts to and from `DateInterval`; don't add up its fields yourself.**
+`Time::fromDateInterval($a->diff($b))` and `$date->add(Time::fromHours(36)->toDateInterval())`. A day
+counts as 86,400 seconds, so a `diff()` across a daylight saving change counts its calendar day as 24
+hours. An interval in months or years throws `InvalidUnitException` unless it came from `diff()`, and so
+does any made by `DateInterval::createFromDateString()`.
 
 **Imperial wins the plain name.** `Gallon`, `Quart`, `Pint` and `FluidOunce` are imperial;
 `GallonUs`, `QuartUs`, `PintUs` and `FluidOunceUs` are the US liquid ones. `Cup`, `Tablespoon` and
@@ -210,6 +217,17 @@ Length::fromMeters(1234.5)->format(symbol: false, locale: 'nl');  // "1.234,50"
 (string) Length::fromKilometers(7.25);                            // "7.25" — raw, no symbol
 ```
 
+For the unit's name instead of its symbol, in the locale's language and plural, use `formatLong()`,
+which takes the same `precision:` and `locale:`. Don't build unit names from a translation file:
+
+```php
+Length::fromKilometers(1.5)->formatLong(locale: 'en');   // "1.50 kilometers"
+Length::fromKilometers(1.5)->formatLong(locale: 'nl');   // "1,50 kilometer"
+Currency::fromEuro(10)->formatLong(locale: 'en');        // "10.00 euros" — needs no exchange rate
+```
+
+`LongTon`, `HorsepowerMetric` and the imperial `Pint` have no CLDR name, and keep their symbol.
+
 `round()` uses the unit's own precision unless you pass one. Both it and `format()` round a tie away
 from zero, so at precision 0 `2.5` formats as `"3"` and rounds to `3.0`, and neither leaves a
 minus sign on a value that rounds to zero.
@@ -219,6 +237,8 @@ minus sign on a value that rounds to zero.
 | Situation | Exception |
 | --- | --- |
 | Unknown identifier, or a class that is not a concrete unit | `Exceptions\InvalidUnitException` |
+| A `DateInterval` in months or years, or from `createFromDateString()`, given to `Time::fromDateInterval()` | `Exceptions\InvalidUnitException` |
+| A `Time` that is not finite, or longer than about 292,000 years, given to `toDateInterval()` | `Exceptions\InvalidUnitException` |
 | A unit from another family | `Exceptions\IncompatibleUnitException` |
 | `toX()`/`fromX()` naming no registered identifier | `BadMethodCallException` |
 | A non-numeric value passed to `fromX()` | `TypeError` |

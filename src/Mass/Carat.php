@@ -14,6 +14,8 @@ final class Carat extends Mass
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'carat';
+
     protected float|int $factor = 0.2;
 
     protected string $symbol = 'ct';

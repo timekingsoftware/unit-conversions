@@ -11,6 +11,8 @@ final class Ounce extends Mass
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'ounce';
+
     protected float|int $factor = 28.349523125;
 
     protected string $symbol = 'oz';

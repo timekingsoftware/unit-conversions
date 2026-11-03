@@ -14,6 +14,8 @@ final class GallonUs extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'gallon';
+
     protected float|int $factor = 3.785411784E-3;
 
     protected string $symbol = 'US gal';

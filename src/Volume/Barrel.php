@@ -14,6 +14,8 @@ final class Barrel extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'barrel';
+
     protected float|int $factor = 0.158987294928;
 
     protected string $symbol = 'bbl';

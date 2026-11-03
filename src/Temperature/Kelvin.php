@@ -11,5 +11,7 @@ final class Kelvin extends Temperature
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'kelvin';
+
     protected string $symbol = 'K';
 }

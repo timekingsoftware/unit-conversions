@@ -11,6 +11,8 @@ final class CubicYard extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'cubic-yard';
+
     protected float|int $factor = 0.764554857984;
 
     protected string $symbol = 'yd3';

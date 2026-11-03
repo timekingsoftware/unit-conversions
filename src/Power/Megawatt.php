@@ -11,6 +11,8 @@ final class Megawatt extends Power
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'megawatt';
+
     protected float|int $factor = 1E6;
 
     protected string $symbol = 'MW';

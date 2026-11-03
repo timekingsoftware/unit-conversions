@@ -14,6 +14,8 @@ final class ShortTon extends Mass
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'ton';
+
     protected float|int $factor = 907184.74;
 
     protected string $symbol = 'short tn';

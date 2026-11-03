@@ -14,6 +14,8 @@ final class MillimeterOfMercury extends Pressure
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'millimeter-ofhg';
+
     protected float|int $factor = 133.322387415;
 
     protected string $symbol = 'mmHg';

@@ -11,6 +11,8 @@ final class Micrometer extends Length
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'micrometer';
+
     protected float|int $factor = 1E-6;
 
     protected string $symbol = 'μm';

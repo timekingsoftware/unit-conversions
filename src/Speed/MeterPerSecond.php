@@ -11,5 +11,7 @@ final class MeterPerSecond extends Speed
 {
     use BaseUnit;
 
+    protected const string CLDR_UNIT = 'meter-per-second';
+
     protected string $symbol = 'm/s';
 }

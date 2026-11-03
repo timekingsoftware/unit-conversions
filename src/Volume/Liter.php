@@ -11,6 +11,8 @@ final class Liter extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'liter';
+
     protected float|int $factor = 1E-3;
 
     protected string $symbol = 'l';

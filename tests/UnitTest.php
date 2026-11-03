@@ -259,9 +259,41 @@ final class UnitTest extends TestCase
         $this->assertSame('1.00 ha', Area::fromHectares(1)->format(locale: 'en-x-99'));
     }
 
+    // The same goes for naming a unit.
+    public function test_keeps_only_a_few_formatters_however_many_locales_it_names_units_in(): void
+    {
+        for ($i = 0; $i < 100; $i++) {
+            Area::fromHectares(1)->formatLong(locale: "en-x-$i");
+        }
+
+        $this->assertCount(16, (array) new ReflectionProperty(Unit::class, 'messageFormatters')->getValue());
+        $this->assertSame('1.00 hectares', Area::fromHectares(1)->formatLong(locale: 'en-x-99'));
+    }
+
     public function test_follows_the_locale_laravel_is_set_to(): void
     {
         $this->assertSame('1.234,50 m2', Number::withLocale('nl', fn () => Area::fromSquareMeters(1234.5)->format()));
+    }
+
+    public function test_formats_the_value_with_its_name_in_the_locales_language(): void
+    {
+        $this->assertSame('1,234.50 square meters', Area::fromSquareMeters(1234.5)->formatLong(locale: 'en'));
+        $this->assertSame('1.234,50 vierkante meter', Area::fromSquareMeters(1234.5)->formatLong(locale: 'nl'));
+        $this->assertSame('1,50 hectare', Number::withLocale('nl', fn () => Area::fromHectares(1.5)->formatLong()));
+    }
+
+    // CLDR's plural rules count the visible decimals, so 1.00 is plural in English and 1 is not.
+    public function test_names_the_unit_in_the_plural_the_number_takes(): void
+    {
+        $this->assertSame('1 hectare', Area::fromHectares(1)->formatLong(precision: 0, locale: 'en'));
+        $this->assertSame('1.00 hectares', Area::fromHectares(1)->formatLong(locale: 'en'));
+        $this->assertSame('2 hectares', Area::fromHectares(2)->formatLong(precision: 0, locale: 'en'));
+    }
+
+    public function test_rounds_the_named_value_as_format_does(): void
+    {
+        $this->assertSame('3 hectares', Area::fromHectares(2.5)->formatLong(precision: 0, locale: 'en'));
+        $this->assertSame('0.00 hectares', Area::fromHectares(-0.001)->formatLong(locale: 'en'));
     }
 
     public function test_serializes_to_json_as_its_value_and_symbol(): void

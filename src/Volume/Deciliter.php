@@ -11,6 +11,8 @@ final class Deciliter extends Volume
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'deciliter';
+
     protected float|int $factor = 1E-4;
 
     protected string $symbol = 'dl';

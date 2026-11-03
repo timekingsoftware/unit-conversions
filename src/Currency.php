@@ -374,7 +374,7 @@ abstract class Currency extends Unit
      *
      * @param  array<string, float|int|array<string, float|int>>  $rates  How much of each currency, by ISO code, one dollar buys: a single rate for every day, or rates by day, in any form `useDate()` reads, and `latest`.
      *
-     * @throws InvalidArgumentException If a rate is not more than zero.
+     * @throws InvalidArgumentException If a rate is not a finite number above zero.
      * @throws DateMalformedStringException If a day cannot be parsed.
      */
     public static function fake(array $rates = []): void
@@ -383,8 +383,8 @@ abstract class Currency extends Unit
 
         foreach ($rates as $code => $rate) {
             foreach (is_array($rate) ? $rate : [$rate] as $value) {
-                if ($value <= 0) {
-                    throw new InvalidArgumentException("The faked $code exchange rate has to be more than zero.");
+                if (($value > 0 && is_finite($value)) === false) {
+                    throw new InvalidArgumentException("The faked $code exchange rate has to be a finite number above zero.");
                 }
             }
 
@@ -502,6 +502,41 @@ abstract class Currency extends Unit
 
     // -----------------
 
+    /**
+     * intl names a currency by its ISO code, which is also its symbol: "100.00 euros".
+     */
+    protected function skeleton(): string
+    {
+        return "currency/$this->symbol";
+    }
+
+    /**
+     * Amounts in one currency compare as dollars do, since its rate would scale both alike. The
+     * dollar is the base unit, so it needs no rate itself and goes straight to the usual comparison.
+     *
+     * @throws ExchangeRateException|IncompatibleUnitException
+     */
+    public function compareTo(Unit|float|int $other): int
+    {
+        if ($this instanceof UnitedStatesDollar === false && ($other instanceof Unit === false || $other::class === static::class)) {
+            return new UnitedStatesDollar($this->value)->compareTo($other instanceof Unit ? $other->value : $other);
+        }
+
+        return parent::compareTo($other);
+    }
+
+    /**
+     * Amounts in one currency divide as they are, since its rate would scale both alike.
+     *
+     * @return ($divisor is Unit ? float : static)
+     *
+     * @throws ExchangeRateException|IncompatibleUnitException
+     */
+    public function divide(Unit|float|int $divisor): static|float
+    {
+        return $divisor instanceof Unit && $divisor::class === static::class ? $this->value / $divisor->value : parent::divide($divisor);
+    }
+
     protected function toBaseValue(float|int $value): float|int
     {
         return $value / self::rate($this->symbol, $this->pricedInDollars);
@@ -560,17 +595,18 @@ abstract class Currency extends Unit
      *
      * @param  Closure(string, string, Closure(): float): mixed  $resolver
      *
-     * @throws ExchangeRateException If the rate is not a number above zero, or the resolver's fetch fails.
+     * @throws ExchangeRateException If the rate is not a finite number above zero, or the resolver's fetch fails.
      */
     private static function resolvedRate(Closure $resolver, string $date, string $code, bool $pricedInDollars): float
     {
         $rate = $resolver($code, $date, static fn (): float => self::fetchRate($date, $code, $pricedInDollars));
+        $rate = is_numeric($rate) ? (float) $rate : 0.0;
 
-        if (is_numeric($rate) === false || $rate <= 0) {
+        if (($rate > 0 && is_finite($rate)) === false) {
             throw new ExchangeRateException('The rate resolver gave no usable rate for '.self::describe($code, $date).'.');
         }
 
-        return (float) $rate;
+        return $rate;
     }
 
     /**

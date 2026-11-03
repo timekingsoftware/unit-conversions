@@ -11,6 +11,8 @@ final class Gigawatt extends Power
 {
     use SymmetricalUnit;
 
+    protected const string CLDR_UNIT = 'gigawatt';
+
     protected float|int $factor = 1E9;
 
     protected string $symbol = 'GW';
