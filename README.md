@@ -24,9 +24,10 @@ Thirteen families ship with the package: `Area`, `Currency`, `Energy`, `Frequenc
 composer require timeking/unit-conversions
 ```
 
-Requires PHP 8.5 with the `intl` extension, and has no runtime dependencies. There is nothing to
-register: inside a Laravel application (Laravel 13 or later) it picks up the locale set through
-`Illuminate\Support\Number` on its own, and outside of one it formats with intl's default locale.
+Requires PHP 8.5 or later with the `intl` extension, and has no runtime dependencies. There is
+nothing to register: inside a Laravel application (Laravel 13 or later) it picks up the locale set
+through `Illuminate\Support\Number` on its own, and outside of one it formats with intl's default
+locale.
 Only [`Currency`](#currency) reaches the network, and only when a currency is actually converted,
 which needs `allow_url_fopen`.
 
