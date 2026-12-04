@@ -24,9 +24,10 @@ vendor/bin/phpunit tests/LengthTest.php
 vendor/bin/phpunit --filter=test_converts_a_unit_to_the_base_unit
 ```
 
-PHP 8.5 with `intl`. No runtime dependencies: `format()` uses `NumberFormatter` directly and only
-reaches for `Illuminate\Support\Number::defaultLocale()` when that class happens to be loadable, so a
-Laravel application's `Number::useLocale()`/`withLocale()` still carries into it. The oldest Laravel
+PHP 8.5 or later with `intl`; CI's Validate job runs on 8.5 and 8.6. No runtime dependencies:
+`format()` uses `NumberFormatter` directly and only reaches for
+`Illuminate\Support\Number::defaultLocale()` when that class happens to be loadable, so a Laravel
+application's `Number::useLocale()`/`withLocale()` still carries into it. The oldest Laravel
 supported is 13, which composer.json enforces by conflicting with `illuminate/support` below it. CI's
 "Lowest dependencies" job installs the oldest versions composer.json allows, so anything that needs a
 newer Laravel fails there.
