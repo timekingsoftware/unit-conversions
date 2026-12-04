@@ -439,7 +439,7 @@ final class CurrencyTest extends FamilyTestCase
         FakeExchangeRates::$fails = true;
 
         $this->expectException(ExchangeRateException::class);
-        $this->expectExceptionMessageMatches('/^Could not fetch the EUR exchange rate for 2020-03-13: file_get_contents\(.+\): Failed to open stream/');
+        $this->expectExceptionMessageMatches('/^Could not fetch the EUR exchange rate for 2020-03-13: file_get_contents\(.*\): Failed to open stream/');
 
         Currency::fromEuro(10)->toUnitedStatesDollar();
     }
