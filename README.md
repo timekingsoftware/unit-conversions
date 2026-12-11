@@ -62,6 +62,9 @@ Note the difference between calling `from()` on a family and on a concrete unit.
 you name is what you get; on a concrete unit the value is converted into that class:
 
 ```php
+use TimeKing\UnitConversions\Length;
+use TimeKing\UnitConversions\Kilometer;
+
 Length::from(1500, 'm')->value;      // 1500.0 — a Meter
 
 Kilometer::from(1500, 'm')->value;   // 1.5    — converted into Kilometer
@@ -71,8 +74,8 @@ Kilometer::fromMeters(1500)->value;  // 1.5    — same thing
 ## Converting
 
 ```php
-use TimeKing\UnitConversions\Length;
 use TimeKing\UnitConversions\Mass;
+use TimeKing\UnitConversions\Length;
 use TimeKing\UnitConversions\Temperature;
 
 Mass::fromPounds(10)->toKilograms()->value;          // 4.535923700000001, a float (see Notes)
@@ -96,6 +99,9 @@ lists them. A symbol is also an identifier, so it is what a unit picker can offe
 back to `from()` or `to()`:
 
 ```php
+use TimeKing\UnitConversions\Temperature;
+use TimeKing\UnitConversions\Length;
+
 Temperature::units();         // ['K' => Kelvin::class, '°F' => Fahrenheit::class, '°C' => Celsius::class]
 array_keys(Length::units());  // ['km', 'hm', 'm', 'dm', 'cm', 'mm', 'μm', 'nm', 'mi', 'yd', 'ft', 'in', 'nmi']
 ```
@@ -109,8 +115,8 @@ look the input up in that list: `from()` also takes the long identifiers, in any
 converted first; a plain number is taken to already be in that unit.
 
 ```php
-use TimeKing\UnitConversions\Length;
 use TimeKing\UnitConversions\Time;
+use TimeKing\UnitConversions\Length;
 
 Time::fromMinutes(90)->add(Time::fromHours(1))->value;    // 150.0 (minutes)
 Time::fromMinutes(90)->subtract(30)->value;               // 60.0  (minutes)
@@ -122,6 +128,8 @@ Length::fromKilometers(2)->add(500)->value;                     // 502.0 (km)
 For `Temperature` the operand is a **difference**, not a reading, because the scales have an offset:
 
 ```php
+use TimeKing\UnitConversions\Temperature;
+
 Temperature::fromCelsius(20)->add(new Fahrenheit(9))->value; // 25.0 (°C) — a 9 °F rise is 5 °C
 ```
 
@@ -129,6 +137,9 @@ Temperature::fromCelsius(20)->add(new Fahrenheit(9))->value; // 25.0 (°C) — a
 of the same family, `divide()` returns the plain ratio between the two instead:
 
 ```php
+use TimeKing\UnitConversions\Currency;
+use TimeKing\UnitConversions\Length;
+
 Currency::fromEuro(2.5)->multiply(3)->value;                   // 7.5 (euro), no exchange rate needed
 Length::fromKilometers(10)->divide(4)->value;                  // 2.5 (km)
 Length::fromKilometers(10)->divide(Length::fromMeters(500));   // 20.0, a plain number
@@ -142,6 +153,9 @@ zero throws `DivisionByZeroError`.
 `sum()` and `average()` combine any number of values, in the first one's unit:
 
 ```php
+use TimeKing\UnitConversions\Length;
+use TimeKing\UnitConversions\Temperature;
+
 Length::sum(Length::fromKilometers(2), Length::fromMeters(500));            // Kilometer(2.5)
 Temperature::average(Temperature::fromCelsius(20), new Fahrenheit(71.6));   // Celsius(21.0)
 ```
@@ -153,6 +167,8 @@ is a reading of 22 °C, where `add()` would add it as a rise of 39.8 °C.
 `format()` does. A value that rounds to zero comes out as a plain zero, never as -0:
 
 ```php
+use TimeKing\UnitConversions\Mass;
+
 Mass::fromPounds(10)->toKilograms()->round()->value;   // 4.54
 Mass::fromPounds(10)->toKilograms()->round(4)->value;  // 4.5359
 ```
@@ -178,6 +194,9 @@ Mass::fromKilograms(20)->isLessThanOrEqualTo(20);                  // true
 equal values wins:
 
 ```php
+use TimeKing\UnitConversions\Mass;
+use TimeKing\UnitConversions\Length;
+
 usort($parcels, fn (Mass $a, Mass $b) => $a->compareTo($b));
 
 Length::max(Length::fromMiles(1), Length::fromKilometers(1.5), Length::fromFeet(5000));   // Mile(1.0)
@@ -232,6 +251,9 @@ default locale otherwise. Pass `locale:` explicitly when the output must not dep
 state, such as in tests.
 
 ```php
+use TimeKing\UnitConversions\Length;
+use TimeKing\UnitConversions\Temperature;
+
 Length::fromMeters(1234.5)->format(locale: 'nl');                       // "1.234,50 m"
 Length::fromMeters(1234.5)->format(locale: 'en');                       // "1,234.50 m"
 Length::fromKilometers(1234.5)->format(symbol: false, precision: 0, locale: 'en'); // "1,235"
@@ -245,6 +267,10 @@ the number takes, from the Unicode CLDR data that intl carries. It takes `precis
 `format()` does, and rounds the same way:
 
 ```php
+use TimeKing\UnitConversions\Length;
+use TimeKing\UnitConversions\Temperature;
+use TimeKing\UnitConversions\Currency;
+
 Length::fromKilometers(1.5)->formatLong(locale: 'en');               // "1.50 kilometers"
 Length::fromKilometers(1.5)->formatLong(locale: 'nl');               // "1,50 kilometer"
 Length::fromKilometers(1)->formatLong(precision: 0, locale: 'en');   // "1 kilometer"
@@ -262,6 +288,8 @@ A unit turns into its value and its symbol in JSON. The symbol is also an identi
 reads the pair back:
 
 ```php
+use TimeKing\UnitConversions\Length;
+
 json_encode(Length::fromKilometers(1.5));   // {"value":1.5,"unit":"km"}
 
 ['value' => $value, 'unit' => $unit] = json_decode($json, true);
@@ -330,6 +358,8 @@ for the length of a callback only. Apart from them and the flush methods below, 
 `to()`, `from()`, the magic methods and arithmetic all behave exactly as they do in the other families:
 
 ```php
+use TimeKing\UnitConversions\Currency;
+
 Currency::useDate('2020-03-13');                        // anything DateTimeImmutable parses
 Currency::useDate(new DateTimeImmutable('2020-03-13')); // or a date object
 
@@ -349,6 +379,8 @@ remembered too. While the feed is down, only the first conversion of a currency 
 rest fail at once with the same reason instead of each waiting out a timeout of their own.
 
 ```php
+use TimeKing\UnitConversions\Currency;
+
 Currency::flushRates();   // forget the rates fetched so far, and any fetches that failed
 Currency::flushState();   // that, and back to the latest rates: the family as a fresh process has it
 ```
@@ -358,6 +390,8 @@ so a day pinned with `useDate()` carries over, and the latest rates go stale. `w
 a day behind; for the rest, flush the state as each request or job starts, in a service provider:
 
 ```php
+use TimeKing\UnitConversions\Currency;
+
 Event::listen(\Laravel\Octane\Events\RequestReceived::class, fn () => Currency::flushState());
 Queue::before(fn () => Currency::flushState());
 ```
@@ -384,6 +418,8 @@ currency one dollar buys. Set it once as the app boots, such as in a service pro
 
 ```php
 // Laravel
+use TimeKing\UnitConversions\Currency;
+
 Currency::resolveRatesUsing(fn (string $code, string $date, Closure $fetch) =>
     Cache::remember("exchange-rate.$code.$date", $date === 'latest' ? 3600 : 86400, $fetch));
 
@@ -413,6 +449,8 @@ and `fake()` bypasses it, so a test's rates never reach your cache. `resolveRate
 network. Rates are quoted the way the feed quotes them: how much of the currency one dollar buys.
 
 ```php
+use TimeKing\UnitConversions\Currency;
+
 Currency::fake([
     'EUR' => 0.9,                                        // $1 buys €0.90, on every day and at the latest rates
     'GBP' => ['2020-03-13' => 0.79, 'latest' => 0.75],   // only on the days listed, written as useDate() takes them
@@ -428,6 +466,8 @@ a rate does, so leaving one out is how to test what your code does when a rate i
 The fake records each currency and day a conversion asked for, and asserts on them:
 
 ```php
+use TimeKing\UnitConversions\Currency;
+
 Currency::assertFetched('EUR');                 // on any day
 Currency::assertFetched('GBP', '2020-03-13');   // on a pinned day, or 'latest'
 Currency::assertNotFetched('JPY');
@@ -440,6 +480,8 @@ as well means no test can reach the network by accident. In your base `TestCase`
 extend too:
 
 ```php
+use TimeKing\UnitConversions\Currency;
+
 protected function setUp(): void
 {
     parent::setUp();
